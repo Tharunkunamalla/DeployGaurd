@@ -27,6 +27,7 @@ import {
   duration,
 } from './ui'
 
+const count = (n, label) => n + ' ' + label + (n === 1 ? '' : 's')
 const fmt = (v, unit = '') => (v == null ? '—' : Number(v.toFixed(2)) + unit)
 export function Range({ value, set }) {
   return (
@@ -52,6 +53,7 @@ function Chart({ title, data, metric, unit = '', area = false }) {
             <CartesianGrid stroke="#272729" vertical={false} />
             <XAxis dataKey="label" fontSize={11} tickLine={false} minTickGap={22} stroke="#999" />
             <YAxis
+              allowDecimals={metric !== 'count'}
               domain={unit === '%' ? [0, 100] : [0, 'auto']}
               fontSize={11}
               stroke="#999"
@@ -124,7 +126,7 @@ export function Stats({ url, range }) {
               ))}
             </div>
             <div className="row muted">
-              <span>{m.total} completed checks</span>
+              <span>{count(m.total, 'completed check')}</span>
               <span>
                 {m.successful} successful · {m.failed} failed
               </span>
@@ -203,9 +205,9 @@ export function Overview() {
                 <section className="card row">
                   <div>
                     <b>
-                      {d.totalProjects} projects · {d.totalMonitors} monitors
+                      {count(d.totalProjects, 'project')} · {count(d.totalMonitors, 'monitor')}
                     </b>
-                    <p>{d.activeIncidents} active incidents</p>
+                    <p>{count(d.activeIncidents, 'active incident')}</p>
                   </div>
                   <div className="tools">
                     {Object.entries(d.statuses).map(([key, n]) => (

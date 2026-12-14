@@ -125,11 +125,14 @@ export function MonitorRow({ item }) {
     </Link>
   )
 }
+export function incidentTitle(item) {
+  return item.status === 'Resolved' ? item.title.replace(/ is down$/, ' recovered') : item.title
+}
 export function IncidentRow({ item }) {
   return (
     <Link className="row entry" to={'/incidents/' + item._id}>
       <div>
-        <b>{item.title}</b>
+        <b>{incidentTitle(item)}</b>
         <p>
           {item.failureCategory} · {date(item.startedAt)}
         </p>

@@ -1,6 +1,17 @@
 import React, { useContext, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, Session, useData, Load, useAction, Heading, Badge, date, duration } from './ui'
+import {
+  api,
+  incidentTitle,
+  Session,
+  useData,
+  Load,
+  useAction,
+  Heading,
+  Badge,
+  date,
+  duration,
+} from './ui'
 
 export function Incident() {
   const { id } = useParams()
@@ -19,7 +30,7 @@ export function Incident() {
     <Load request={req}>
       {(i) => (
         <>
-          <Heading title={i.title}>
+          <Heading title={incidentTitle(i)}>
             <Badge value={i.status} />
           </Heading>
           <section className="card grid gap-3">
