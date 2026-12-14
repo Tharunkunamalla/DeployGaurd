@@ -2,7 +2,7 @@
   "name": "@deployguard/server",
   "private": true,
   "scripts": {
-    "test": "jest --runInBand"
+    "test": "jest --runInBand tests/probe.test.js && vitest run --globals --environment node --testTimeout=20000 tests/api.test.js tests/models.test.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -22,6 +22,13 @@
   "devDependencies": {
     "jest": "^30.2.0",
     "mongodb-memory-server-core": "^12.0.0",
-    "supertest": "^7.3.2"
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2",
+    "socket.io-client": "^4.8.4"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "7.0.24"
+    }
   }
 }

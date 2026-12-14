@@ -10,12 +10,14 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "test": "npm test -w server",
+    "test": "npm test -w server && npm test -w client",
     "build": "npm run build -w client",
     "dev": "npm run dev -w client",
     "api": "node --env-file-if-exists=.env server/src/server.js",
     "api:dev": "node server/dev.js",
-    "demo": "node --env-file-if-exists=.env demo-service/src/server.js"
+    "demo": "node --env-file-if-exists=.env demo-service/src/server.js",
+    "lint": "eslint client/src server demo-service/src client/vite.config.js",
+    "format:check": "prettier --check client/src server/src server/tests demo-service/src client/vite.config.js server/dev.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -24,5 +26,11 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.3"
+  },
+  "overrides": {
+    "glob": "15.0.3",
+    "test-exclude": {
+      "minimatch": "11.0.13"
+    }
   }
 }
