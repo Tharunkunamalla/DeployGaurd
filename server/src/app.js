@@ -8,6 +8,8 @@ const auth = require('./auth')
 const projects = require('./projects')
 
 module.exports = function createApp({
+  engine = require('./services/engine')(),
+  validateTarget = require('./services/probe').validateTarget,
   secret = process.env.JWT_SECRET,
   origin = process.env.CLIENT_ORIGIN || 'http://localhost:5173'
 } = {}) {
@@ -29,6 +31,7 @@ module.exports = function createApp({
   api.use(express.json({ limit: '32kb' }))
   auth(api, secret, process.env.NODE_ENV === 'production')
   projects(api)
+  require('./monitors')(api, engine, validateTarget)
   app.use(() => fail(404, 'Route not found'))
   app.use(errors)
   return app
