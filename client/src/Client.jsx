@@ -99,17 +99,23 @@ function Workspace() {
   }, [alerts, user])
   useEffect(() => {
     const socket = io({ transports: ['websocket'], reconnectionDelayMax: 5000 })
-    let timer
+    let timer,
+      stale = false
     const changed = () => {
       if (!timer)
         timer = setTimeout(() => {
           timer = null
           refresh()
-        }, 1800)
+        }, 3200)
     }
     socket.on('connect', () => {
+      stale = false
       setOnline(true)
       refresh()
+    })
+    socket.on('stale', () => {
+      stale = true
+      setOnline(false)
     })
     socket.on('disconnect', (reason) => {
       setOnline(false)
@@ -123,7 +129,7 @@ function Workspace() {
       if (event.alert && localStorage.getItem(user._id + 'alerts') !== 'false') toast(event.alert)
     })
     const sync = setInterval(() => {
-      if (!socket.connected) refresh()
+      if (stale || !socket.connected) refresh()
     }, 30000)
     return () => {
       clearTimeout(timer)
