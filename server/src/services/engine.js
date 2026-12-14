@@ -4,7 +4,7 @@ const { Monitor, HealthCheck } = require('../models/monitoring')
 const { probe } = require('./probe')
 const { fail, logger } = require('../http')
 
-function createEngine({ check = probe, evaluate = async () => {}, concurrency = 6 } = {}) {
+function createEngine({ check = probe, evaluate = require('./incidents'), concurrency = 6 } = {}) {
   let running = 0
   const local = new Set()
   let timer
