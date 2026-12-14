@@ -1,0 +1,62 @@
+name: Verify DeployGuard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Download the test database once
+        run: node -e "require('./server/temporary').MongoMemoryServer.create().then(db => db.stop())"
+      - run: npm test
+      - run: npm run build
+
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Generate disposable credentials
+        run: |
+          for name in JWT_SECRET DEMO_TOKEN; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm ci --workspace server --include=dev
+      - run: docker compose --profile demo config --quiet
+      - run: docker compose --profile demo up --build -d --wait --wait-timeout 180
+      - run: node server/tests/compose.mjs
+      - name: Inspect startup errors
+        if: failure()
+        run: |
+          docker compose --profile demo ps -a
+          docker compose --profile demo logs --tail 40
+      - name: Remove disposable stack
+        if: always()
+        run: docker compose --profile demo down --volumes
