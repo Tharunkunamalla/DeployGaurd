@@ -7,7 +7,18 @@ const createApp = require('../src/app')
 const origin = 'http://localhost:5173'
 const headers = { Origin: origin, 'X-CSRF': '1' }
 const account = { name: 'Lin', email: 'lin@example.org', password: 'example-test-only' }
-const app = createApp({ secret: randomBytes(32).toString('hex'), origin })
+const demo = require('../../demo-service/src/server')
+const { probe } = require('../src/services/probe')
+const { Monitor } = require('../src/models/monitoring')
+let endpoint = '/health'
+let beforeResponse
+const engine = require('../src/services/engine')({
+  check: monitor => probe(monitor, async () => {
+    if (beforeResponse) await beforeResponse()
+    return (await request(demo).get(endpoint)).status
+  })
+})
+const app = createApp({ engine, validateTarget: async () => {}, secret: randomBytes(32).toString('hex'), origin })
 const client = request.agent(app).set(headers)
 const other = request.agent(app).set(headers)
 let db
@@ -52,5 +63,39 @@ test('isolates projects and requires deletion confirmation', async () => {
   expect((await client.get(path)).body.data.name).toBe('API')
   await client.delete(path).expect(400)
   await client.delete(path).set('X-Confirm-Delete', body.data._id).expect(204)
+  await client.get(path).expect(404)
+})
+
+async function setupMonitor() {
+  const projectId = (await client.post('/api/projects').send({ name: 'Demo' }).expect(201)).body.data._id
+  const settings = { projectId, url: 'https://example.org', name: 'Docs' }
+  const { body } = await client.post('/api/monitors').send(settings).expect(201)
+  const key = body.data._id
+  return { key, path: '/api/monitors/' + key, projectId, settings }
+}
+
+test('schedules due checks, rejects overlap and discards paused results', async () => {
+  const { key, path, settings } = await setupMonitor()
+  await other.post('/api/monitors').send(settings).expect(404)
+  await other.post(path + '/check').expect(404)
+  await client.patch(path).send({ interval: 45 }).expect(400)
+  await client.patch(path).send({ interval: 300 }).expect(200)
+  await Promise.all([engine.tick(), engine.tick()])
+  expect((await client.get(path + '/history')).body.data).toHaveLength(1)
+  let release, started
+  const start = new Promise(resolve => { started = resolve })
+  beforeResponse = () => new Promise(resolve => { release = resolve; started() })
+  const pending = client.post(path + '/check').then(res => res.status)
+  await start
+  await client.post(path + '/check').expect(409)
+  await client.post(path + '/pause').expect(200)
+  release()
+  beforeResponse = null
+  expect(await pending).toBe(409)
+  await client.post(path + '/check').expect(409)
+  expect((await client.get(path + '/history')).body.data).toHaveLength(1)
+  await client.post(path + '/resume').expect(200)
+  expect((await Monitor.findById(key)).currentStatus).toBe('PENDING')
+  await client.delete(path).set('X-Confirm-Delete', key).expect(204)
   await client.get(path).expect(404)
 })
