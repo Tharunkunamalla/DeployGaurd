@@ -19,13 +19,17 @@ function createEngine({ check = probe, evaluate = require('./incidents'), concur
     let key
     try {
       const now = new Date()
-      const monitor = await Monitor.findOneAndUpdate({
-        ...(filter || { nextCheckAt: { $lte: now }, _id: { $nin: [...local] } }),
-        enabled: true,
-        $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }]
-      }, {
-        $set: { leaseToken: token, leaseUntil: new Date(+now + 60000) }
-      }, { sort: { nextCheckAt: 1 }, new: true })
+      const monitor = await Monitor.findOneAndUpdate(
+        {
+          ...(filter || { nextCheckAt: { $lte: now }, _id: { $nin: [...local] } }),
+          enabled: true,
+          $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }],
+        },
+        {
+          $set: { leaseToken: token, leaseUntil: new Date(+now + 60000) },
+        },
+        { sort: { nextCheckAt: 1 }, returnDocument: 'after' },
+      )
       if (!monitor) {
         if (filter) fail(409, 'Monitor paused or already running')
         return null
@@ -35,8 +39,12 @@ function createEngine({ check = probe, evaluate = require('./incidents'), concur
       const outcome = await check(monitor)
       const checkedAt = new Date()
       const { ownerId, projectId, _id: monitorId } = monitor
-      return await mongoose.connection.transaction(async session => {
-        const current = await Monitor.findOne({ _id: monitorId, leaseToken: token, enabled: true }).session(session)
+      return await mongoose.connection.transaction(async (session) => {
+        const current = await Monitor.findOne({
+          _id: monitorId,
+          leaseToken: token,
+          enabled: true,
+        }).session(session)
         if (!current) return null
         const previous = current.currentStatus
         current.currentStatus = outcome.status
@@ -53,7 +61,11 @@ function createEngine({ check = probe, evaluate = require('./incidents'), concur
         }
         await current.save({ session })
         const sample = await new HealthCheck({
-          ...outcome, ownerId, projectId, monitorId, checkedAt
+          ...outcome,
+          ownerId,
+          projectId,
+          monitorId,
+          checkedAt,
         }).save({ session })
         await evaluate(current, sample, previous, session)
         return sample
@@ -66,7 +78,7 @@ function createEngine({ check = probe, evaluate = require('./incidents'), concur
 
   async function manual(filter) {
     if (local.has(String(filter._id))) fail(409, 'Check in progress')
-    return await run(filter) || fail(409, 'Monitor changed during check')
+    return (await run(filter)) || fail(409, 'Monitor changed during check')
   }
 
   async function tick() {
@@ -88,7 +100,7 @@ function createEngine({ check = probe, evaluate = require('./incidents'), concur
   async function stop() {
     clearInterval(timer)
     timer = null
-    while (running) await new Promise(resolve => setTimeout(resolve, 50))
+    while (running) await new Promise((resolve) => setTimeout(resolve, 50))
   }
 
   return { manual, tick, start, stop }

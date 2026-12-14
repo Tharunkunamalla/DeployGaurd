@@ -13,8 +13,13 @@ app.post('/state/:state', (req, res) => {
   const secret = process.env.DEMO_TOKEN
   const token = Buffer.from(req.get('Authorization') || '')
   const expected = Buffer.from('Bearer ' + secret)
-  if (!secret || secret.length < 32 || token.length !== expected.length ||
-      !timingSafeEqual(token, expected)) return res.sendStatus(403)
+  if (
+    !secret ||
+    secret.length < 32 ||
+    token.length !== expected.length ||
+    !timingSafeEqual(token, expected)
+  )
+    return res.sendStatus(403)
   if (!['up', 'down'].includes(req.params.state)) return res.sendStatus(400)
   healthy = req.params.state === 'up'
   res.sendStatus(204)

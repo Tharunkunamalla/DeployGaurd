@@ -7,20 +7,39 @@ const { fail } = require('./http')
 
 const credentials = z.strictObject({
   email: z.string().trim().toLowerCase().email().max(254),
-  password: z.string().min(10).refine(value => Buffer.byteLength(value) <= 72)
+  password: z
+    .string()
+    .min(10)
+    .refine((value) => Buffer.byteLength(value) <= 72),
 })
 const registration = credentials.extend({ name: z.string().trim().min(1).max(80) })
-const profile = ({ _id, name, email, preferences, createdAt }) => ({ _id, name, email, preferences, createdAt })
+const profile = ({ _id, name, email, preferences, createdAt }) => ({
+  _id,
+  name,
+  email,
+  preferences,
+  createdAt,
+})
 
 function auth(api, secret, secure) {
-  if (!secret || Buffer.byteLength(secret) < 32) throw new Error('JWT_SECRET needs at least 32 bytes')
+  if (!secret || Buffer.byteLength(secret) < 32)
+    throw new Error('JWT_SECRET needs at least 32 bytes')
   const cookie = { httpOnly: true, secure, sameSite: 'strict', path: '/' }
-  const limit = rateLimit({ windowMs: 900000, limit: 25, handler: () => fail(429, 'Try again later') })
+  const limit = rateLimit({
+    windowMs: 900000,
+    limit: 25,
+    handler: () => fail(429, 'Try again later'),
+  })
   function issue(res, user, status) {
     const token = jwt.sign({ v: user.sessionVersion }, secret, {
-      subject: user.id, expiresIn: '8h', algorithm: 'HS256'
+      subject: user.id,
+      expiresIn: '8h',
+      algorithm: 'HS256',
     })
-    res.cookie('dg', token, { ...cookie, maxAge: 28800000 }).status(status).json({ data: profile(user) })
+    res
+      .cookie('dg', token, { ...cookie, maxAge: 28800000 })
+      .status(status)
+      .json({ data: profile(user) })
   }
   api.post('/auth/register', limit, async (req, res) => {
     const { name, email, password } = registration.parse(req.body)
@@ -30,7 +49,8 @@ function auth(api, secret, secure) {
   api.post('/auth/login', limit, async (req, res) => {
     const { email, password } = credentials.parse(req.body)
     const user = await User.findOne({ email }).select('+passwordHash +sessionVersion')
-    if (!user || !await bcrypt.compare(password, user.passwordHash)) fail(401, 'Invalid credentials')
+    if (!user || !(await bcrypt.compare(password, user.passwordHash)))
+      fail(401, 'Invalid credentials')
     issue(res, user, 200)
   })
   api.use(async (req, res, next) => {

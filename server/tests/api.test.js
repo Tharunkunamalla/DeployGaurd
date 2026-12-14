@@ -1,6 +1,6 @@
 const request = require('supertest')
 const mongoose = require('mongoose')
-const { MongoMemoryReplSet } = require('mongodb-memory-server-core')
+const { MongoMemoryReplSet } = require('../temporary')
 const { randomBytes } = require('node:crypto')
 const createApp = require('../src/app')
 
