@@ -1,8 +1,8 @@
 # DeployGuard API
 
-Deployment routes, GitHub webhooks and sockets are planned. The local base URL is http://127.0.0.1:4000/api.
+The local base URL is http://127.0.0.1:4000/api.
 
-- Include Origin matching CLIENT_ORIGIN and X-CSRF set to 1 on every mutation, including login and registration. Browser clients must send credentials. The exact origin and non-simple header work together to prevent cross-origin form submissions.
+- Include Origin matching CLIENT_ORIGIN and X-CSRF set to 1 on every browser mutation, including login and registration. Browser clients must send credentials. The exact origin and non-simple header work together to prevent cross-origin form submissions.
 - Registration requires a name, email and password of at least 10 characters and at most 72 UTF-8 bytes. Login accepts email and password only. Sessions expire after eight hours. Logout invalidates all sessions for that account.
 - For DELETE include X-Confirm-Delete equal to the resource ID after confirming with the user. Project deletion cascades to child records. Monitor deletion removes checks and incidents. Project-level notification history remains.
 - Monitor creation requires projectId, name and url. Defaults are GET, Website, 60 seconds, expected 200, threshold 1000 ms, timeout 10000 ms, enabled and the project environment. Intervals accept 30, 60, 300, 600 or 900 seconds.
@@ -29,9 +29,12 @@ Use an expiring HttpOnly SameSite cookie, Secure in production. Require exact al
 | PATCH | /incidents/:id/acknowledge | open incidents only |
 | POST | /incidents/:id/notes | text |
 | GET | /deployments, /deployments/:id | workflow and deployment events |
+| POST | /projects/:id/integration | require a repository, generate or rotate the ID and signing secret. Only the owner receives the secret on creation |
 | POST | /webhooks/github/:integrationId | raw body, X-Hub-Signature-256, X-GitHub-Delivery and X-GitHub-Event. Duplicate returns 200 |
 | GET | /notifications | include unread count |
 | PATCH | /notifications/:id/read, /notifications/read-all | idempotent |
 | GET | /dashboard, /dashboard/analytics | current state or range metrics |
 
-Filter lists by projectId where applicable. Page newest first by timestamp and _id with cursor and limit (default 25, max 100). Analytics range accepts 1h, 24h (default), 7d or 30d. Planned socket events check, monitor, incident, deployment and notification carry scoped IDs for refetch.
+Filter lists by projectId where applicable. Page newest first by timestamp and _id with cursor and limit (default 25, max 100). Analytics range accepts 1h, 24h (default), 7d or 30d. Socket.IO uses WebSocket transport on /socket.io, the session cookie and an exact Origin match. The private change event contains type and id, plus an alert title for new notifications. Clients refetch after reconnect and poll during outages. Logout disconnects all signed-in tabs.
+
+GitHub posts signed raw JSON without browser CSRF headers. Enable workflow_run and deployment_status. The receiver rejects unrecognized repositories and stale events. Successful workflow runs only count toward incident correlation when deployWorkflow matches the workflow name. An eligible deployment is within CORRELATION_MINUTES before the first failed check and in the same environment.
