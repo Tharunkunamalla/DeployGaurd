@@ -11,15 +11,15 @@ async function start() {
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 })
   const hello = await mongoose.connection.db.admin().command({ hello: 1 })
   if (!hello.setName && hello.msg !== 'isdbgrid') throw new Error('Replica set required')
-  await Promise.all(Object.values(mongoose.models).map(model => model.init()))
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()))
   const server = app.listen(Number(process.env.PORT || 4000), process.env.HOST || '127.0.0.1')
   await once(server, 'listening')
+  const closeLive = require('./live')(server)
   engine.start()
   logger.info({ port: server.address().port }, 'DeployGuard ready')
 
   async function shutdown() {
-    const closed = new Promise(resolve => server.close(resolve))
-    await Promise.all([closed, engine.stop()])
+    await Promise.all([closeLive(), engine.stop()])
     await mongoose.disconnect()
   }
   process.once('SIGINT', shutdown)
@@ -27,9 +27,10 @@ async function start() {
   return { server, shutdown }
 }
 
-if (require.main === module) start().catch(async error => {
-  logger.error({ type: error.name }, 'Startup failed. Check JWT_SECRET, replica set URI and port')
-  await mongoose.disconnect()
-  process.exitCode = 1
-})
+if (require.main === module)
+  start().catch(async (error) => {
+    logger.error({ type: error.name }, 'Startup failed. Check JWT_SECRET, replica set URI and port')
+    await mongoose.disconnect()
+    process.exitCode = 1
+  })
 module.exports = start
