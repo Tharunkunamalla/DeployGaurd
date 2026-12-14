@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+body {
+  background: #0a0a0a;
+  color: #fafafa;
+  font-family: "Inter Variable", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main { width: min(1160px, 90%); margin: auto; }
+h1 {
+  font-size: clamp(1.65rem, 5.1vw, 3.55rem);
+  letter-spacing: -.065em;
+  font-weight: 610;
+  line-height: 1.12;
+  margin: 1.4rem 0;
+}
+em { color: #ff742e; font-style: normal; }
+h2, h3 { font-weight: 570; margin: .45rem 0; letter-spacing: -.035em; }
+h2 { font-size: 1.55rem; }
+h3 { font-size: 1.2rem; }
+p { color: #b4b4b4; line-height: 1.65; }
+article p, .panel p { font-size: .91rem; }
+small, .sample { font: 12px ui-monospace, monospace; }
+small { color: #ff945c; letter-spacing: .07em; text-transform: uppercase; }
+a, button {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .9rem;
+  font-weight: 560;
+  cursor: pointer;
+}
+a:hover { color: #ff945c; }
+.panel {
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #121212;
+  border: 1px solid #303030;
+  border-radius: 18px;
+}
+.sample {
+  padding: 1.4rem 0;
+  text-align: center;
+  color: #888;
+  border-radius: 6px;
+  background: #202020;
+}
+.done { color: #ff985f; background: #382014; border-bottom: 3px solid #ff742e; }
+.done:first-child, .done:last-child { background: #333; color: white; border-color: white; }
+button {
+  margin-top: 1rem;
+  width: 100%;
+  justify-content: space-between;
+  padding: .85rem 1rem;
+  border-radius: 8px;
+  background: #ff742e;
+  color: #100900;
+}
+button:hover { background: #ff915a; }
+@media (max-width: 430px) {
+  .panel small { font-size: 10px; }
+  .panel span { font-size: .8rem; }
+}
