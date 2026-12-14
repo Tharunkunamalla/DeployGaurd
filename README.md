@@ -2,9 +2,32 @@
 
 Deploy confidently. Monitor continuously. Resolve faster.
 
-DeployGuard aims to put availability checks and GitHub deployment history on one timeline so developers can investigate outages across hosting providers.
+[![Verify DeployGuard](https://github.com/Tharunkunamalla/DeployGaurd/actions/workflows/ci.yml/badge.svg)](https://github.com/Tharunkunamalla/DeployGaurd/actions/workflows/ci.yml)
+
+When a website goes down after a release, the health checks, deployment logs and incident notes often live in different tools. DeployGuard brings them together so developers can investigate across hosting providers.
 
 The React dashboard tracks live service checks, availability, latency and incidents. GitHub webhook events can identify a recent deployment for investigation. The public walkthrough remains a local simulation.
+
+## Screenshots
+
+![DeployGuard overview with response times, availability and incident counts](docs/screenshots/overview.png)
+
+[Landing page](docs/screenshots/landing.png) · [Resolved incident timeline](docs/screenshots/recovery.png)
+
+These browser captures use a disposable account and real checks against example.com. A second monitor deliberately expected HTTP 204 from a route returning 200. Three failed comparisons opened an incident. Changing the expected code to 200 triggered automatic recovery on the next check.
+
+## Docker quick start
+
+Set JWT_SECRET to a random private value of at least 32 bytes in a local .env file. Preserve an existing secret. Run from the repository root with Linux containers enabled.
+
+```sh
+docker compose up -d --build --wait
+docker compose ps
+```
+
+Open [localhost:8080](http://localhost:8080/register). The stack includes the React build behind Nginx, Express, Socket.IO and a dedicated MongoDB replica set. The optional demo service runs with `docker compose --profile demo up -d --build --wait`. Stop with `docker compose --profile demo down` to preserve the database volume.
+
+For environment variables, troubleshooting and an HTTPS hosting plan, see [Deployment](docs/DEPLOYMENT.md).
 
 ## Local development
 
@@ -48,7 +71,7 @@ Start-Sleep -Seconds 5
 (Invoke-RestMethod "$api/dashboard/analytics?range=1h" @opts).data
 ```
 
-To exercise incidents without a public demo host, run `npm test -w server -- api.test.js`. This uses the real demo routes and temporary database with a test-only transport. No external site is contacted by those checks.
+To exercise incidents without a public demo host, run `npm test -w server`. This uses the real demo routes and temporary database with a test-only transport. No external site is contacted by those checks.
 
 ### Operational limits
 
@@ -84,7 +107,16 @@ Users own projects. Projects group monitors and deployment events. Each monitor 
 - [REST API](docs/API.md)
 - [Implementation checklist and limitations](docs/DEVELOPMENT-PLAN.md)
 - [Code0 activity template](docs/CODE0-USAGE.md)
+- [Security checklist](docs/SECURITY.md)
+- [Testing and sample workspace](docs/TESTING.md)
+- [Operational limits and future work](docs/KNOWN-LIMITATIONS.md)
 
-## Release notes
+## Verification and development notes
 
-Docker, CI and verified dashboard screenshots are pending implementation. Codex assisted with the initial scaffolding and model tests. No Code0 sessions are claimed. License selection is pending.
+GitHub Actions verifies the application and container stack on pushes to main and pull requests. The workflow builds and tests disposable images on its runner. Public hosting and a live GitHub webhook require a separate deployment.
+
+Codex assisted with implementation, tests and debugging. One issue arose when the MongoDB driver handshake failed under Jest. The database and API suites now use Vitest, with Jest retained for isolated probe tests. The Code0 activity log is reserved for the applicant’s actual VS Code sessions.
+
+## License
+
+The owner has not selected a license.
