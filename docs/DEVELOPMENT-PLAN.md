@@ -43,8 +43,9 @@ Added server/src/events.js and server/src/services/{incidents,analytics}.js. Upd
 - [x] Connect React Router, Axios and Recharts to protected pages. Test forms, loading, empty states and errors with Testing Library.
 - [x] Add private Socket.IO rooms and signed GitHub events. Test reconnect, replay rejection and deployment attribution.
 - [x] Review security, run Supertest integration tests and audit dependencies. Add ESLint and Prettier checks.
-- [ ] Build Docker images, Compose and GitHub Actions. Document setup, deployment and retention.
-- [ ] Verify a clean install, exercise real endpoints, capture genuine screenshots and finish Code0 evidence.
+- [x] Build Docker images, Compose and GitHub Actions. Document setup, deployment and retention.
+- [x] Verify a clean install, exercise real endpoints and capture genuine screenshots.
+- [ ] Applicant follow-up — record genuine Code0 sessions using the [activity log](CODE0-USAGE.md).
 
 
 ## Connected workspace
@@ -52,5 +53,13 @@ Added server/src/events.js and server/src/services/{incidents,analytics}.js. Upd
 - client/src/Client.jsx handles navigation, sessions, reconnects and browser notification preferences. ui.jsx and forms.jsx provide shared data requests and form handling. dashboard.jsx, resources.jsx and events.jsx display persisted records. client/vite.config.js proxies HTTP and WebSocket traffic.
 - server/src/github.js verifies signatures before parsing JSON. Unique delivery, payload and event indexes handle redelivery. The incident service only considers a recent confirmed deployment in the monitor environment. server/src/live.js watches committed changes and emits owner-specific refresh signals.
 - Run npm test from the root. Jest covers the HTTP transport, Vitest runs MongoDB and Supertest scenarios, and React Testing Library covers form validation, loading, retry, empty lists and service states. Run npm run lint, npm run format:check, npm run build and npm audit separately.
-- Verified 22 probe tests, 25 model and API tests and 9 browser component tests. An isolated Chrome run registered a user, created a project, checked example.com, paused the monitor and displayed the result on the overview. GitHub delivery was verified using signed fixtures, with no public repository webhook configured.
+- Verified 22 probe tests, 26 model and API tests and 9 browser component tests. An isolated Chrome run registered a user, created a project, checked example.com, paused the monitor and displayed the result on the overview. GitHub delivery was verified using signed fixtures, with no public repository webhook configured.
 - Independent checks include opening a second browser account to verify isolation, repeating a GitHub delivery and confirming one record, and logging out with another tab open. Suggested Code0 review topics include socket revocation, deployment matching and webhook deduplication. Document only actual sessions.
+
+
+## Release verification
+
+- Built the web, API and controlled demo images on a Linux GitHub Actions runner. Verified the Nginx proxy, MongoDB replica set, signed-in WebSocket events, demo state switch and health checks. [Container verification run](https://github.com/Tharunkunamalla/DeployGaurd/actions/runs/49354339425).
+- Used a clean Windows checkout for npm ci, lint, formatting, tests and the Vite build. The dependency audit returned zero reported vulnerabilities.
+- Captured real browser evidence with a disposable user. Two monitors checked the same public endpoint. A deliberate expected-status mismatch opened one incident and restoring the correct setting resolved it automatically.
+- See [Testing](TESTING.md), [Deployment](DEPLOYMENT.md) and [Known limitations](KNOWN-LIMITATIONS.md) before demonstrating or hosting.
