@@ -159,3 +159,37 @@ test('computes nearest rank P95 and excludes empty samples', () => {
   expect(availability(0, 0)).toBeNull()
   expect(availability(3, 4)).toBe(75)
 })
+
+test('a slow success breaks the failure streak and alerts once', async () => {
+  const { path, projectId } = await setupMonitor()
+  await client.patch(path).send({ latencyThreshold: 1 }).expect(200)
+  const check = async () => (await client.post(path + '/check').expect(200)).body.data
+  endpoint = '/error'
+  await check()
+  await check()
+  beforeResponse = () => new Promise(resolve => setTimeout(resolve, 15))
+  endpoint = '/health'
+  expect((await check()).status).toBe('DEGRADED')
+  await check()
+  beforeResponse = null
+  endpoint = '/error'
+  await check()
+  endpoint = '/health'
+  const alerts = await client.get('/api/notifications?projectId=' + projectId).expect(200)
+  expect(alerts.body.data.map(item => item.type)).toEqual(['latency'])
+  const metrics = (await client.get(path + '/analytics?range=30d').expect(200)).body.data
+  expect(metrics).toMatchObject({ successful: 2, failed: 3, availability: 40, incidentFrequency: [] })
+  await client.delete('/api/projects/' + projectId).set('X-Confirm-Delete', projectId).expect(204)
+})
+
+test('a failed incident write rolls back the check and monitor update', async () => {
+  const { path, key } = await setupMonitor()
+  const monitor = await Monitor.findById(key)
+  const failing = require('../src/services/engine')({
+    check: async () => ({ status: 'UP', responseTime: 12, statusCode: 200 }),
+    evaluate: async () => { throw new Error('storage unavailable') }
+  })
+  await expect(failing.manual({ ownerId: monitor.ownerId, _id: monitor._id })).rejects.toThrow('storage unavailable')
+  expect((await Monitor.findById(key)).currentStatus).toBe('PENDING')
+  expect((await client.get(path + '/history')).body.data).toHaveLength(0)
+})
