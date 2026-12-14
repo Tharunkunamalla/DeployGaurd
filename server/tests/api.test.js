@@ -338,6 +338,8 @@ test('requires signed events, rejects replays and separates workflows from relea
   }
   await client.post(project + '/integration').expect(201)
   await deliver(event).expect(404)
+  await client.patch(project).send({ repository: 'team/changed' }).expect(200)
+  expect((await client.get(project)).body.data.integrationId).toBeUndefined()
   await client.delete(project).set('X-Confirm-Delete', projectId).expect(204)
 })
 
