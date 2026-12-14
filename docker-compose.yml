@@ -1,0 +1,75 @@
+services:
+  mongo:
+    image: mongo:7.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo_data:/data/db
+    networks: [database]
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - |
+          const hello = db.hello();
+          if (!hello.setName) {
+            rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongo:27017"}]});
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1)
+      interval: 5s
+      timeout: 10s
+      start_period: 20s
+      retries: 15
+
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 40s
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/deployguard?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to at least 32 random bytes}
+      CLIENT_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      CORRELATION_MINUTES: ${CORRELATION_MINUTES:-15}
+      NODE_ENV: ${APP_ENV:-development}
+    networks: [database, app]
+
+  web:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks: [app]
+    restart: unless-stopped
+
+  demo:
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: demo-service/Dockerfile
+    environment:
+      DEMO_TOKEN: ${DEMO_TOKEN:-}
+    ports:
+      - "127.0.0.1:4100:4100"
+    networks: [demo]
+
+volumes:
+  mongo_data:
+
+networks:
+  database:
+    internal: true
+  app:
+  demo:
