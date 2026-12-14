@@ -32,6 +32,8 @@ module.exports = function createApp({
   auth(api, secret, process.env.NODE_ENV === 'production')
   projects(api)
   require('./monitors')(api, engine, validateTarget)
+  require('./events')(api)
+  require('./services/analytics').routes(api)
   app.use(() => fail(404, 'Route not found'))
   app.use(errors)
   return app
