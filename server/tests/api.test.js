@@ -394,3 +394,15 @@ test('sockets authenticate, reconnect, isolate owners and expire on logout', asy
     await stop()
   }
 }, 20000)
+
+test('sample history belongs to a separate account with monitoring paused', async () => {
+  const password = randomBytes(20).toString('hex')
+  const email = await require('../seed')(password)
+  const sample = request.agent(app).set(headers)
+  await sample.post('/api/auth/login').send({ email, password }).expect(200)
+  const dashboard = (await sample.get('/api/dashboard').expect(200)).body.data
+  expect(dashboard.statuses.PAUSED).toBe(1)
+  const stats = (await sample.get('/api/dashboard/analytics?range=7d').expect(200)).body.data
+  expect(stats).toMatchObject({ total: 96, failed: 4, estimatedDowntime: 3600000 })
+  expect((await other.get('/api/dashboard/analytics?range=7d')).body.data.total).toBe(0)
+}, 15000)
