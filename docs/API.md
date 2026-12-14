@@ -1,4 +1,13 @@
-# Planned API v1
+# DeployGuard API
+
+Deployment routes, GitHub webhooks and sockets are planned. The local base URL is http://127.0.0.1:4000/api.
+
+- Include Origin matching CLIENT_ORIGIN and X-CSRF set to 1 on every mutation, including login and registration. Browser clients must send credentials. The exact origin and non-simple header work together to prevent cross-origin form submissions.
+- Registration requires a name, email and password of at least 10 characters and at most 72 UTF-8 bytes. Login accepts email and password only. Sessions expire after eight hours. Logout invalidates all sessions for that account.
+- For DELETE include X-Confirm-Delete equal to the resource ID after confirming with the user. Project deletion cascades to child records. Monitor deletion removes checks and incidents. Project-level notification history remains.
+- Monitor creation requires projectId, name and url. Defaults are GET, Website, 60 seconds, expected 200, threshold 1000 ms, timeout 10000 ms, enabled and the project environment. Intervals accept 30, 60, 300, 600 or 900 seconds.
+- Analytics returns availability in percent, estimatedDowntime in milliseconds and UTC history buckets with no synthetic values. Recent checks and status counts are available from /dashboard. Incident detail includes timeline. Filter incidents by status Open, Acknowledged or Resolved.
+- See the [PowerShell walkthrough](../README.md#verify-in-powershell).
 
 All paths below start with /api. Send JSON. Success returns {data}, lists add {nextCursor}. Use ISO UTC dates, string ObjectIds and milliseconds for durations. POST creation returns 201, reads and updates 200, delete and logout 204. Failures return {error:{code,message}}. Use 400 for invalid input, 401 for expired sessions, 403 for invalid origin or signature, 404 for missing or foreign records, 409 for conflicts, 429 for limits and 500 for sanitized internal errors.
 
@@ -25,4 +34,4 @@ Use an expiring HttpOnly SameSite cookie, Secure in production. Require exact al
 | PATCH | /notifications/:id/read, /notifications/read-all | idempotent |
 | GET | /dashboard, /dashboard/analytics | current state or range metrics |
 
-Filter lists by projectId where applicable. Page newest first by timestamp and _id with cursor and limit (default 25, max 100). Analytics range accepts 1h, 24h (default), 7d or 30d. Socket events check, monitor, incident, deployment and notification carry scoped IDs for refetch.
+Filter lists by projectId where applicable. Page newest first by timestamp and _id with cursor and limit (default 25, max 100). Analytics range accepts 1h, 24h (default), 7d or 30d. Planned socket events check, monitor, incident, deployment and notification carry scoped IDs for refetch.
