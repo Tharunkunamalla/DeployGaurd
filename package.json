@@ -12,6 +12,9 @@
   "scripts": {
     "test": "npm test -w server",
     "build": "npm run build -w client",
-    "dev": "npm run dev -w client"
+    "dev": "npm run dev -w client",
+    "api": "node --env-file-if-exists=.env server/src/server.js",
+    "api:dev": "node server/dev.js",
+    "demo": "node --env-file-if-exists=.env demo-service/src/server.js"
   }
 }
