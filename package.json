@@ -1,0 +1,17 @@
+{
+  "name": "deployguard",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server",
+    "demo-service"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "npm test -w server",
+    "build": "npm run build -w client",
+    "dev": "npm run dev -w client"
+  }
+}
