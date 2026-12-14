@@ -33,15 +33,24 @@ Added server/src/{server,monitors}.js, services/{engine,probe}.js under server/s
 
 ### Incidents and reporting
 
-Added server/src/events.js and server/src/services/{incidents,analytics}.js. Updated engine.js, app.js and api.test.js. All 45 tests passed. The frontend build succeeded with a non-blocking React Hot Toast directive warning. Verify the third failure, acknowledgement, fourth failure, automatic recovery and histogram calculations with `npm test -w server -- api.test.js`. Estimated downtime is per-monitor incident time. Deployment correlation requires GitHub webhook support. Code0 checkpoint — review concurrent writes, recovery rules and empty windows. These are suggested reviews only.
+Added server/src/events.js and server/src/services/{incidents,analytics}.js. Updated engine.js, app.js and api.test.js. All 45 tests passed. The frontend build succeeded with a non-blocking React Hot Toast directive warning. Verify the third failure, acknowledgement, fourth failure, automatic recovery and histogram calculations with `npm test -w server -- api.test.js`. Estimated downtime is per-monitor incident time. Deployment correlation is covered in the signed webhook tests. Code0 checkpoint — review concurrent writes, recovery rules and empty windows. These are suggested reviews only.
 
 ## Acceptance checklist
 
-- [x] 3. Add Express, database connection, Zod, bcrypt, session cookies, CSRF protection and project CRUD. Test isolation between two accounts.
-- [x] 4. Add monitor CRUD, public HTTP transport, scheduler and separate demo service. Verify target validation, DNS pinning, timeouts and concurrency before enabling external requests.
-- [x] 5. Implement incident transitions, suggestions, notifications and analytics. Replay three failures and recovery. Verify P95, missing data and downtime.
-- [ ] 6. Connect React Router, Axios and Recharts to protected pages. Test forms, loading, empty states and errors with Testing Library.
-- [ ] 7. Add private Socket.IO rooms and signed GitHub events. Test reconnect, replay rejection and deployment attribution.
-- [ ] 8. Review security, run Supertest integration tests and audit dependencies. Add ESLint and Prettier checks.
-- [ ] 9. Build Docker images, Compose and GitHub Actions. Document setup, deployment and retention.
-- [ ] 10. Verify a clean install, exercise real endpoints, capture genuine screenshots and finish Code0 evidence.
+- [x] Add Express, database connection, Zod, bcrypt, session cookies, CSRF protection and project CRUD. Test isolation between two accounts.
+- [x] Add monitor CRUD, public HTTP transport, scheduler and separate demo service. Verify target validation, DNS pinning, timeouts and concurrency before enabling external requests.
+- [x] Implement incident transitions, suggestions, notifications and analytics. Replay three failures and recovery. Verify P95, missing data and downtime.
+- [x] Connect React Router, Axios and Recharts to protected pages. Test forms, loading, empty states and errors with Testing Library.
+- [x] Add private Socket.IO rooms and signed GitHub events. Test reconnect, replay rejection and deployment attribution.
+- [x] Review security, run Supertest integration tests and audit dependencies. Add ESLint and Prettier checks.
+- [ ] Build Docker images, Compose and GitHub Actions. Document setup, deployment and retention.
+- [ ] Verify a clean install, exercise real endpoints, capture genuine screenshots and finish Code0 evidence.
+
+
+## Connected workspace
+
+- client/src/Client.jsx handles navigation, sessions, reconnects and browser notification preferences. ui.jsx and forms.jsx provide shared data requests and form handling. dashboard.jsx, resources.jsx and events.jsx display persisted records. client/vite.config.js proxies HTTP and WebSocket traffic.
+- server/src/github.js verifies signatures before parsing JSON. Unique delivery, payload and event indexes handle redelivery. The incident service only considers a recent confirmed deployment in the monitor environment. server/src/live.js watches committed changes and emits owner-specific refresh signals.
+- Run npm test from the root. Jest covers the HTTP transport, Vitest runs MongoDB and Supertest scenarios, and React Testing Library covers form validation, loading, retry, empty lists and service states. Run npm run lint, npm run format:check, npm run build and npm audit separately.
+- Verified 22 probe tests, 25 model and API tests and 9 browser component tests. An isolated Chrome run registered a user, created a project, checked example.com, paused the monitor and displayed the result on the overview. GitHub delivery was verified using signed fixtures, with no public repository webhook configured.
+- Independent checks include opening a second browser account to verify isolation, repeating a GitHub delivery and confirming one record, and logging out with another tab open. Suggested Code0 review topics include socket revocation, deployment matching and webhook deduplication. Document only actual sessions.
