@@ -33,11 +33,18 @@ module.exports = function projects(api) {
   api.patch('/projects/:id', async (req, res) => {
     const changes = fields.partial().parse(req.body)
     if (!Object.keys(changes).length) fail(400, 'No changes supplied')
-    const data = await Project.findOneAndUpdate(
-      owned(req),
-      { $set: changes },
-      { returnDocument: 'after', runValidators: true },
-    )
+    const filter = owned(req)
+    const update = { $set: changes }
+    if (Object.hasOwn(changes, 'repository')) {
+      const current = required(await Project.findOne(filter))
+      filter.repository = current.repository ?? null
+      if ((changes.repository?.toLowerCase() || null) !== (current.repository || null))
+        update.$unset = { integrationId: 1 }
+    }
+    const data = await Project.findOneAndUpdate(filter, update, {
+      returnDocument: 'after',
+      runValidators: true,
+    })
     res.json({ data: required(data) })
   })
   api.delete('/projects/:id', async (req, res) => {
