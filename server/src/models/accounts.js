@@ -3,11 +3,12 @@ const { Schema, model, text, ref, environment, options } = require('./fields')
 const user = new Schema({
   name: text(80),
   email: { ...text(254), lowercase: true, unique: true, match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
+  sessionVersion: { type: Number, default: 0, select: false },
   passwordHash: { ...text(100), select: false },
   preferences: { liveAlerts: { type: Boolean, default: true } }
 }, {
   ...options,
-  toJSON: { transform: (_, result) => { delete result.passwordHash } }
+  toJSON: { transform: (_, result) => { delete result.passwordHash; delete result.sessionVersion } }
 })
 
 const project = new Schema({
