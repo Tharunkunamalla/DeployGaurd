@@ -13,12 +13,14 @@ const { Monitor } = require('../src/models/monitoring')
 let endpoint = '/health'
 let beforeResponse
 const engine = require('../src/services/engine')({
-  check: monitor => probe(monitor, async () => {
-    if (beforeResponse) await beforeResponse()
-    return (await request(demo).get(endpoint)).status
-  })
+  check: (monitor) =>
+    probe(monitor, async () => {
+      if (beforeResponse) await beforeResponse()
+      return (await request(demo).get(endpoint)).status
+    }),
 })
-const app = createApp({ engine, validateTarget: async () => {}, secret: randomBytes(32).toString('hex'), origin })
+const sessionSecret = randomBytes(32).toString('hex')
+const app = createApp({ engine, validateTarget: async () => {}, secret: sessionSecret, origin })
 const client = request.agent(app).set(headers)
 const other = request.agent(app).set(headers)
 let db
@@ -26,9 +28,12 @@ let db
 beforeAll(async () => {
   db = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
   await mongoose.connect(db.getUri())
-  await Promise.all(Object.values(mongoose.models).map(model => model.init()))
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()))
   await client.post('/api/auth/register').send(account).expect(201)
-  await other.post('/api/auth/register').send({ ...account, email: 'other@example.org' }).expect(201)
+  await other
+    .post('/api/auth/register')
+    .send({ ...account, email: 'other@example.org' })
+    .expect(201)
 }, 240000)
 
 afterAll(async () => {
@@ -40,10 +45,19 @@ test('protects mutations, validates credentials and invalidates old sessions', a
   await request(app).get('/api/auth/me').expect(401)
   await request(app).post('/api/auth/login').send(account).expect(403)
   const guest = request.agent(app).set(headers)
-  await guest.post('/api/auth/register').send({ ...account, password: 'x' }).expect(400)
+  await guest
+    .post('/api/auth/register')
+    .send({ ...account, password: 'x' })
+    .expect(400)
   const credentials = { email: 'guest@example.org', password: account.password }
-  await guest.post('/api/auth/register').send({ ...credentials, name: 'Guest' }).expect(201)
-  await guest.post('/api/auth/login').send({ ...credentials, password: 'incorrect-password' }).expect(401)
+  await guest
+    .post('/api/auth/register')
+    .send({ ...credentials, name: 'Guest' })
+    .expect(201)
+  await guest
+    .post('/api/auth/login')
+    .send({ ...credentials, password: 'incorrect-password' })
+    .expect(401)
   const login = await guest.post('/api/auth/login').send(credentials).expect(200)
   expect(login.body.data.passwordHash).toBeUndefined()
   const cookie = login.headers['set-cookie'][0]
@@ -67,7 +81,8 @@ test('isolates projects and requires deletion confirmation', async () => {
 })
 
 async function setupMonitor() {
-  const projectId = (await client.post('/api/projects').send({ name: 'Demo' }).expect(201)).body.data._id
+  const projectId = (await client.post('/api/projects').send({ name: 'Demo' }).expect(201)).body
+    .data._id
   const settings = { projectId, url: 'https://example.org', name: 'Docs' }
   const { body } = await client.post('/api/monitors').send(settings).expect(201)
   const key = body.data._id
@@ -83,9 +98,15 @@ test('schedules due checks, rejects overlap and discards paused results', async 
   await Promise.all([engine.tick(), engine.tick()])
   expect((await client.get(path + '/history')).body.data).toHaveLength(1)
   let release, started
-  const start = new Promise(resolve => { started = resolve })
-  beforeResponse = () => new Promise(resolve => { release = resolve; started() })
-  const pending = client.post(path + '/check').then(res => res.status)
+  const start = new Promise((resolve) => {
+    started = resolve
+  })
+  beforeResponse = () =>
+    new Promise((resolve) => {
+      release = resolve
+      started()
+    })
+  const pending = client.post(path + '/check').then((res) => res.status)
   await start
   await client.post(path + '/check').expect(409)
   await client.post(path + '/pause').expect(200)
@@ -106,7 +127,11 @@ test('groups consecutive failures, records investigation and resolves on recover
   const incidents = '/api/incidents' + project
   const alerts = '/api/notifications' + project
   const stats = path + '/analytics?range=1h'
-  expect((await client.get(stats)).body.data).toMatchObject({ availability: null, p95: null, total: 0 })
+  expect((await client.get(stats)).body.data).toMatchObject({
+    availability: null,
+    p95: null,
+    total: 0,
+  })
   await client.get(path + '/analytics?range=invalid').expect(400)
   endpoint = '/unavailable'
   const check = () => client.post(path + '/check').expect(200)
@@ -120,7 +145,10 @@ test('groups consecutive failures, records investigation and resolves on recover
   const detail = '/api/incidents/' + item._id
   await other.get(detail).expect(404)
   await client.patch(detail + '/acknowledge').expect(200)
-  await client.post(detail + '/notes').send({ text: 'Checking logs' }).expect(201)
+  await client
+    .post(detail + '/notes')
+    .send({ text: 'Checking logs' })
+    .expect(201)
   await check()
   expect((await client.get(incidents)).body.data).toHaveLength(1)
   expect((await client.get(alerts)).body.unread).toBe(1)
@@ -130,23 +158,34 @@ test('groups consecutive failures, records investigation and resolves on recover
   const resolved = (await client.get(detail)).body.data
   expect(resolved.status).toBe('Resolved')
   expect(resolved.duration).toBe(new Date(resolved.resolvedAt) - new Date(item.startedAt))
-  expect(resolved.timeline.map(event => event.type)).toEqual([
-    'First failure', 'Opened', 'Acknowledged', 'Note', 'Resolved'
+  expect(resolved.timeline.map((event) => event.type)).toEqual([
+    'First failure',
+    'Opened',
+    'Acknowledged',
+    'Note',
+    'Resolved',
   ])
   expect((await client.get(alerts)).body.unread).toBe(2)
   await client.patch('/api/notifications/read-all' + project).expect(200)
   expect((await client.get(alerts)).body.unread).toBe(0)
   const metrics = (await client.get(stats).expect(200)).body.data
   expect(metrics).toMatchObject({
-    total: 5, availability: 20, successful: 1, failed: 4, estimatedDowntime: resolved.duration,
-    httpCodes: { 503: 4, 200: 1 }
+    total: 5,
+    availability: 20,
+    successful: 1,
+    failed: 4,
+    estimatedDowntime: resolved.duration,
+    httpCodes: { 503: 4, 200: 1 },
   })
   expect(metrics.incidentFrequency[0].count).toBe(1)
   const first = (await client.get(path + '/history?limit=2')).body
   const next = (await client.get(path + '/history?limit=2&cursor=' + first.nextCursor)).body
-  expect(new Set([...first.data, ...next.data].map(row => row._id)).size).toBe(4)
+  expect(new Set([...first.data, ...next.data].map((row) => row._id)).size).toBe(4)
   expect((await other.get('/api/dashboard/analytics' + project)).body.data.total).toBe(0)
-  await client.delete('/api/projects/' + projectId).set('X-Confirm-Delete', projectId).expect(204)
+  await client
+    .delete('/api/projects/' + projectId)
+    .set('X-Confirm-Delete', projectId)
+    .expect(204)
   await client.get(path).expect(404)
   expect((await client.get(incidents)).body.data).toHaveLength(0)
   expect((await client.get('/api/dashboard/analytics' + project)).body.data.total).toBe(0)
@@ -154,7 +193,15 @@ test('groups consecutive failures, records investigation and resolves on recover
 
 test('computes nearest rank P95 and excludes empty samples', () => {
   const { percentile, availability } = require('../src/services/analytics')
-  expect(percentile([{ _id: 10, count: 19 }, { _id: 500, count: 1 }], 20)).toBe(10)
+  expect(
+    percentile(
+      [
+        { _id: 10, count: 19 },
+        { _id: 500, count: 1 },
+      ],
+      20,
+    ),
+  ).toBe(10)
   expect(percentile([], 0)).toBeNull()
   expect(availability(0, 0)).toBeNull()
   expect(availability(3, 4)).toBe(75)
@@ -167,7 +214,7 @@ test('a slow success breaks the failure streak and alerts once', async () => {
   endpoint = '/error'
   await check()
   await check()
-  beforeResponse = () => new Promise(resolve => setTimeout(resolve, 15))
+  beforeResponse = () => new Promise((resolve) => setTimeout(resolve, 15))
   endpoint = '/health'
   expect((await check()).status).toBe('DEGRADED')
   await check()
@@ -176,10 +223,18 @@ test('a slow success breaks the failure streak and alerts once', async () => {
   await check()
   endpoint = '/health'
   const alerts = await client.get('/api/notifications?projectId=' + projectId).expect(200)
-  expect(alerts.body.data.map(item => item.type)).toEqual(['latency'])
+  expect(alerts.body.data.map((item) => item.type)).toEqual(['latency'])
   const metrics = (await client.get(path + '/analytics?range=30d').expect(200)).body.data
-  expect(metrics).toMatchObject({ successful: 2, failed: 3, availability: 40, incidentFrequency: [] })
-  await client.delete('/api/projects/' + projectId).set('X-Confirm-Delete', projectId).expect(204)
+  expect(metrics).toMatchObject({
+    successful: 2,
+    failed: 3,
+    availability: 40,
+    incidentFrequency: [],
+  })
+  await client
+    .delete('/api/projects/' + projectId)
+    .set('X-Confirm-Delete', projectId)
+    .expect(204)
 })
 
 test('a failed incident write rolls back the check and monitor update', async () => {
@@ -187,9 +242,153 @@ test('a failed incident write rolls back the check and monitor update', async ()
   const monitor = await Monitor.findById(key)
   const failing = require('../src/services/engine')({
     check: async () => ({ status: 'UP', responseTime: 12, statusCode: 200 }),
-    evaluate: async () => { throw new Error('storage unavailable') }
+    evaluate: async () => {
+      throw new Error('storage unavailable')
+    },
   })
-  await expect(failing.manual({ ownerId: monitor.ownerId, _id: monitor._id })).rejects.toThrow('storage unavailable')
+  await expect(failing.manual({ ownerId: monitor.ownerId, _id: monitor._id })).rejects.toThrow(
+    'storage unavailable',
+  )
   expect((await Monitor.findById(key)).currentStatus).toBe('PENDING')
   expect((await client.get(path + '/history')).body.data).toHaveLength(0)
 })
+
+const { randomUUID, createHmac } = require('node:crypto')
+const { once } = require('node:events')
+const { io } = require('socket.io-client')
+
+test('requires signed events, rejects replays and separates workflows from releases', async () => {
+  const { path, projectId } = await setupMonitor()
+  const project = '/api/projects/' + projectId
+  await client
+    .patch(project)
+    .send({ repository: 'team/site', deployWorkflow: 'Publish' })
+    .expect(200)
+  await other.post(project + '/integration').expect(404)
+  const { integrationId, secret } = (await client.post(project + '/integration').expect(201)).body
+    .data
+  const hook = '/api/webhooks/github/' + integrationId
+  const event = {
+    repository: { full_name: 'team/site' },
+    action: 'completed',
+    workflow_run: {
+      id: 12,
+      name: 'Build',
+      head_sha: 'a'.repeat(40),
+      head_branch: 'main',
+      status: 'completed',
+      conclusion: 'success',
+      updated_at: new Date(Date.now() - 60000).toISOString(),
+      html_url: 'https://github.com/team/site/actions/runs/12',
+    },
+  }
+  function deliver(payload, kind = 'workflow_run', key = secret, delivery = randomUUID()) {
+    const raw = JSON.stringify(payload)
+    const signature = 'sha256=' + createHmac('sha256', key).update(raw).digest('hex')
+    return request(app)
+      .post(hook)
+      .set({
+        'Content-Type': 'application/json',
+        'X-Hub-Signature-256': signature,
+        'X-GitHub-Delivery': delivery,
+        'X-GitHub-Event': kind,
+      })
+      .send(raw)
+  }
+  await deliver(event, 'workflow_run', 'wrong').expect(403)
+  await deliver({ ...event, repository: { full_name: 'other/site' } }).expect(403)
+  await deliver({
+    ...event,
+    workflow_run: { ...event.workflow_run, updated_at: '2020-01-01T00:00:00Z' },
+  }).expect(400)
+  const delivery = randomUUID()
+  await deliver(event, 'workflow_run', secret, delivery).expect(201)
+  await deliver(event, 'workflow_run', secret, delivery).expect(200)
+  await deliver(event).expect(200)
+  const list = '/api/deployments?projectId=' + projectId
+  const initial = (await client.get(list)).body.data
+  expect(initial).toHaveLength(1)
+  expect(initial[0].isDeployment).toBe(false)
+  await other.get('/api/deployments/' + initial[0]._id).expect(404)
+  event.workflow_run.name = 'Publish'
+  event.workflow_run.id++
+  event.workflow_run.conclusion = 'failure'
+  await deliver(event).expect(201)
+  expect((await client.get('/api/notifications?projectId=' + projectId)).body.unread).toBe(1)
+  const release = {
+    repository: event.repository,
+    action: 'created',
+    deployment: { id: 44, ref: 'main', sha: 'c'.repeat(40), environment: 'production' },
+    deployment_status: {
+      id: 45,
+      state: 'success',
+      created_at: new Date(Date.now() - 30000).toISOString(),
+    },
+  }
+  await deliver(release, 'deployment_status').expect(201)
+  const releases = (await client.get(list)).body.data
+  expect(releases).toHaveLength(3)
+  endpoint = '/error'
+  try {
+    for (let i = 0; i < 3; i++) await client.post(path + '/check').expect(200)
+    const incident = (await client.get('/api/incidents?projectId=' + projectId)).body.data[0]
+    expect(incident.relatedDeploymentId).toBe(releases[0]._id)
+  } finally {
+    endpoint = '/health'
+  }
+  await client.post(project + '/integration').expect(201)
+  await deliver(event).expect(404)
+  await client.delete(project).set('X-Confirm-Delete', projectId).expect(204)
+})
+
+test('sockets authenticate, reconnect, isolate owners and expire on logout', async () => {
+  const server = app.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const stop = require('../src/live')(server, { secret: sessionSecret, origin })
+  const url = 'http://127.0.0.1:' + server.address().port
+  const sockets = []
+  function connect(cookie = '') {
+    const socket = io(url, {
+      transports: ['websocket'],
+      forceNew: true,
+      reconnection: false,
+      extraHeaders: { Origin: origin, Cookie: cookie },
+    })
+    sockets.push(socket)
+    return socket
+  }
+  async function login(email) {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .set(headers)
+      .send({ email, password: account.password })
+      .expect(200)
+    return response.headers['set-cookie'][0].split(';')[0]
+  }
+  try {
+    const bad = connect()
+    expect((await once(bad, 'connect_error'))[0].message).toBe('Unauthorized')
+    const cookie = await login(account.email)
+    const a = connect(cookie)
+    await once(a, 'connect')
+    const b = connect(await login('other@example.org'))
+    await once(b, 'connect')
+    const seen = []
+    b.on('change', (e) => seen.push(e))
+    a.disconnect()
+    a.connect()
+    await once(a, 'connect')
+    const change = once(a, 'change')
+    const response = await client.post('/api/projects').send({ name: 'Live' }).expect(201)
+    const [event] = await change
+    expect(event).toEqual({ type: 'projects', id: response.body.data._id })
+    const closed = once(a, 'disconnect')
+    await client.post('/api/auth/logout').expect(204)
+    await closed
+    expect(seen.some((e) => e.id === event.id)).toBe(false)
+    expect((await once(connect(cookie), 'connect_error'))[0].message).toBe('Unauthorized')
+  } finally {
+    sockets.forEach((s) => s.disconnect())
+    await stop()
+  }
+}, 20000)
