@@ -121,6 +121,33 @@ test('schedules due checks, rejects overlap and discards paused results', async 
   await client.get(path).expect(404)
 })
 
+test('resuming during a check discards its result and allows a fresh check', async () => {
+  const { path, key } = await setupMonitor()
+  let release, started
+  const start = new Promise((resolve) => {
+    started = resolve
+  })
+  beforeResponse = () =>
+    new Promise((resolve) => {
+      release = resolve
+      started()
+    })
+  const pending = client.post(path + '/check').then((res) => res.status)
+  await start
+  try {
+    await client.post(path + '/pause').expect(200)
+    await client.post(path + '/resume').expect(200)
+  } finally {
+    beforeResponse = null
+    release()
+  }
+  expect(await pending).toBe(409)
+  expect((await Monitor.findById(key)).currentStatus).toBe('PENDING')
+  expect((await client.get(path + '/history')).body.data).toHaveLength(0)
+  await client.post(path + '/check').expect(200)
+  expect((await client.get(path + '/history')).body.data).toHaveLength(1)
+})
+
 test('groups consecutive failures, records investigation and resolves on recovery', async () => {
   const { path, projectId } = await setupMonitor()
   const project = '?projectId=' + projectId
@@ -192,6 +219,28 @@ test('groups consecutive failures, records investigation and resolves on recover
   await client.get(path).expect(404)
   expect((await client.get(incidents)).body.data).toHaveLength(0)
   expect((await client.get('/api/dashboard/analytics' + project)).body.data.total).toBe(0)
+})
+
+test('dashboard hides monitor names from a different project owned by the same account', async () => {
+  const { HealthCheck } = require('../src/models/monitoring')
+  const { projectId } = await setupMonitor()
+  const { key } = await setupMonitor()
+  const { ownerId } = await Monitor.findById(key)
+  const sample = await HealthCheck.create({
+    ownerId,
+    projectId,
+    monitorId: key,
+    status: 'UP',
+    statusCode: 200,
+    responseTime: 20,
+  })
+  try {
+    const { body } = await client.get('/api/dashboard?projectId=' + projectId).expect(200)
+    expect(body.data.checks).toHaveLength(1)
+    expect(body.data.checks[0]).toMatchObject({ _id: sample.id, monitorName: null })
+  } finally {
+    await HealthCheck.deleteOne({ _id: sample._id })
+  }
 })
 
 test('computes nearest rank P95 and excludes empty samples', () => {
@@ -317,6 +366,16 @@ test('requires signed events, rejects replays and separates workflows from relea
   event.workflow_run.id++
   event.workflow_run.conclusion = 'failure'
   await deliver(event).expect(201)
+  // A fresh delivery ID and reordered JSON leave only the workflow event key unchanged.
+  const retry = {
+    action: event.action,
+    repository: event.repository,
+    workflow_run: event.workflow_run,
+  }
+  expect(JSON.stringify(retry)).not.toBe(JSON.stringify(event))
+  const replay = await deliver(retry).expect(200)
+  expect(replay.body.data.duplicate).toBe(true)
+  expect((await client.get(list)).body.data).toHaveLength(2)
   expect((await client.get('/api/notifications?projectId=' + projectId)).body.unread).toBe(1)
   const release = {
     repository: event.repository,

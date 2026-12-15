@@ -61,6 +61,7 @@ module.exports = function monitors(api, engine, validateTarget) {
           firstFailureAt: null,
           consecutiveFailures: 0,
           leaseToken: null,
+          leaseUntil: null,
         })
       }
       await monitor.save({ session })
