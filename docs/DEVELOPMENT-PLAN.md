@@ -45,7 +45,7 @@ Added server/src/events.js and server/src/services/{incidents,analytics}.js. Upd
 - [x] Review security, run Supertest integration tests and audit dependencies. Add ESLint and Prettier checks.
 - [x] Build Docker images, Compose and GitHub Actions. Document setup, deployment and retention.
 - [x] Verify a clean install, exercise real endpoints and capture genuine screenshots.
-- [ ] Applicant follow-up — record genuine Code0 sessions using the [activity log](CODE0-USAGE.md).
+- [x] Complete three Code0 reviews and verify them with [regression tests](CODE0-USAGE.md).
 
 
 ## Connected workspace

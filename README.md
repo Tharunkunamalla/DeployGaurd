@@ -123,7 +123,7 @@ Users own projects. Projects group monitors and deployment events. Each monitor 
 - [Architecture and security decisions](docs/ARCHITECTURE.md)
 - [REST API](docs/API.md)
 - [Implementation checklist and limitations](docs/DEVELOPMENT-PLAN.md)
-- [Code0 activity template](docs/CODE0-USAGE.md)
+- [Code0 review notes and prompts](docs/CODE0-USAGE.md)
 - [Security checklist](docs/SECURITY.md)
 - [Testing and sample workspace](docs/TESTING.md)
 - [Operational limits and future work](docs/KNOWN-LIMITATIONS.md)
@@ -134,7 +134,15 @@ GitHub Actions verifies the application and container stack on pushes to main an
 
 ## AI development experience
 
-I used OpenAI Codex to turn issues I found while using DeployGuard into code changes and tests. Code0 was not used. The most useful debugging lesson came from email alerts. Seeing a notification in the dashboard only confirmed that the monitor detected an event. Checking the delivery record separately revealed that alerts were disabled and the server still needed a sender.
+I used Code0 (CodeZero) in VS Code with GitHub Copilot for three backend reviews. For each review I asked what could go wrong and how a test could catch it. The most useful finding came from testing two separate promises after a monitor resumes. The old result must be discarded, and the next check must be able to start.
+
+| Code0 review | What I verified in the [API tests](server/tests/api.test.js) |
+| --- | --- |
+| Pause and resume during a check | Code0 confirmed that the old request should leave history empty. Testing the next request revealed an HTTP 409. I fixed the reset logic to clear the lease expiry along with its token. |
+| Duplicate GitHub deliveries | Code0 suggested changing the delivery ID and payload bytes while preserving the workflow event key. Replaying a failed run with reordered JSON produced one alert. |
+| Dashboard data isolation | Code0 suggested a check in one project referencing a monitor from another. The dashboard kept the check and returned a null monitor name, even with the same owner. |
+
+The [review log](docs/CODE0-USAGE.md) includes the prompts, findings and reproduction steps. I also used OpenAI Codex for implementation, debugging and automated tests.
 
 | Task | What Codex helped me change | How to verify it |
 | --- | --- | --- |
