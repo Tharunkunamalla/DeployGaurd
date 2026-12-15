@@ -219,9 +219,23 @@ function Workspace() {
                 <Bell size={18} />
                 {notices.unread || 0}
               </Link>
-              <Link className="avatar" title={user.name} to="/profile">
+              <button className="avatar" aria-label="Account menu" popoverTarget="account-menu">
                 {user.name.slice(0, 1)}
-              </Link>
+              </button>
+              <div id="account-menu" className="card" popover="auto">
+                <b>{user.name}</b>
+                <p>{user.email}</p>
+                <Link to="/profile" onClick={(e) => e.currentTarget.parentElement.hidePopover()}>
+                  My profile
+                </Link>
+                <Link to="/settings" onClick={(e) => e.currentTarget.parentElement.hidePopover()}>
+                  Settings
+                </Link>
+                <button onClick={logout}>
+                  <LogOut size={16} />
+                  Sign out
+                </button>
+              </div>
             </div>
           </header>
           <MotionConfig reducedMotion="user">

@@ -160,19 +160,62 @@ export function Stats({ url, range }) {
 }
 export function Checks({ items }) {
   return items.length ? (
-    items.map((c) => (
-      <div key={c._id} className="row entry">
-        <div>
-          <b>{c.errorMessage || 'HTTP ' + c.statusCode}</b>
-          <p>{date(c.checkedAt)}</p>
-        </div>
-        <div className="tools">
-          {c.responseTime} ms <Badge value={c.status} />
-        </div>
-      </div>
-    ))
+    <div className="check-list">
+      <table aria-label="Health checks">
+        <thead>
+          <tr>
+            <th>Check</th>
+            <th>Time</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((c) => (
+            <tr key={c._id}>
+              <td>
+                {c.monitorName && <Link to={'/monitors/' + c.monitorId}>{c.monitorName}</Link>}
+                <p>{c.errorMessage || 'HTTP ' + c.statusCode}</p>
+                <p>{date(c.checkedAt)}</p>
+              </td>
+              <td>{c.responseTime} ms</td>
+              <td>
+                <Badge value={c.status} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   ) : (
     <Empty>Waiting for checks.</Empty>
+  )
+}
+export function StatusBreakdown({ statuses }) {
+  const entries = Object.entries(statuses)
+  const total = entries.reduce((sum, [, value]) => sum + value, 0)
+  return (
+    <div className="status-summary">
+      {total > 0 && (
+        <div
+          className="status-strip"
+          role="img"
+          aria-label={entries.map(([key, n]) => key + ' ' + n).join(', ')}
+        >
+          {entries
+            .filter(([, n]) => n > 0)
+            .map(([key, n]) => (
+              <span key={key} data-state={key} style={{ flex: n }} title={key + ' ' + n} />
+            ))}
+        </div>
+      )}
+      <div className="tools">
+        {entries.map(([key, n]) => (
+          <span key={key}>
+            <Badge value={key} /> {n}
+          </span>
+        ))}
+      </div>
+    </div>
   )
 }
 export function Overview() {
@@ -184,7 +227,7 @@ export function Overview() {
       <Heading title="Overview">
         <div className="tools">
           <Range value={range} set={set} />
-          <Link className="primary" to="/monitors/new">
+          <Link className="primary" to={'/monitors/new' + filter}>
             + Monitor
           </Link>
         </div>
@@ -209,13 +252,7 @@ export function Overview() {
                     </b>
                     <p>{count(d.activeIncidents, 'active incident')}</p>
                   </div>
-                  <div className="tools">
-                    {Object.entries(d.statuses).map(([key, n]) => (
-                      <span key={key}>
-                        <Badge value={key} /> {n}
-                      </span>
-                    ))}
-                  </div>
+                  <StatusBreakdown statuses={d.statuses} />
                 </section>
                 <Stats
                   range={range}

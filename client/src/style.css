@@ -268,7 +268,8 @@ aside nav a.active {
 .live {
   color: #9bc7af;
 }
-.avatar {
+.workspace button.avatar {
+  padding: 0;
   border-radius: 50%;
   background: #452719;
   color: #ffb98e;
@@ -358,6 +359,64 @@ aside nav a.active {
 .empty {
   padding: 28px 0;
   text-align: center;
+}
+#account-menu:popover-open {
+  position: fixed;
+  inset: 62px 3vw auto auto;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  color: #eee;
+  width: min(300px, 90vw);
+  box-shadow: 0 12px 40px #0007;
+}
+.status-summary {
+  min-width: 0;
+}
+.status-strip {
+  display: flex;
+  gap: 3px;
+  height: 7px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.status-strip span {
+  background: currentColor;
+  min-width: 3px;
+}
+.status-strip [data-state='PENDING'] {
+  color: #777983;
+}
+.status-strip [data-state='PAUSED'] {
+  color: #bbbcc1;
+}
+.check-list {
+  overflow-x: auto;
+}
+.check-list table {
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.check-list th {
+  color: #a5a5af;
+  font-size: 12px;
+  font-weight: 500;
+}
+.check-list :is(td, th) {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.check-list :is(td, th):not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+.check-list td:first-child {
+  overflow-wrap: anywhere;
+}
+.check-list td p {
+  font-size: 12px;
 }
 .pager {
   margin-top: 14px;

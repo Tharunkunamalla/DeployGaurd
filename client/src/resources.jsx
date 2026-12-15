@@ -172,7 +172,7 @@ export function Service({ monitor = false }) {
                 <h2>Check history</h2>
                 <List
                   url={path + '/history'}
-                  render={(c) => <Checks items={[c]} />}
+                  renderPage={(items) => <Checks items={items} />}
                   empty="Waiting for the first check."
                 />
               </section>

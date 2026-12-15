@@ -82,7 +82,7 @@ export function Empty({ children }) {
   return <p className="empty">{children}</p>
 }
 
-export function List({ url, render, empty, limit = 20 }) {
+export function List({ url, render, renderPage, empty, limit = 20 }) {
   const [pages, set] = useState([])
   const cursor = pages.at(-1)
   const req = useData(withQuery(url, { limit, ...(cursor ? { cursor } : {}) }))
@@ -92,7 +92,11 @@ export function List({ url, render, empty, limit = 20 }) {
       {(items) => (
         <>
           {items.length ? (
-            items.map((item) => <React.Fragment key={item._id}>{render(item)}</React.Fragment>)
+            renderPage ? (
+              renderPage(items)
+            ) : (
+              items.map((item) => <React.Fragment key={item._id}>{render(item)}</React.Fragment>)
+            )
           ) : (
             <Empty>{empty}</Empty>
           )}

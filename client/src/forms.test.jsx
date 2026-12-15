@@ -5,6 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom'
 import { Session, api, Load, List, MonitorRow } from './ui'
 import { Auth, Editor } from './forms'
+import { Checks, StatusBreakdown } from './dashboard'
 
 afterEach(() => {
   cleanup()
@@ -54,6 +55,28 @@ test('monitor settings use numeric units and the selected project', async () => 
 test('shows progress until the first response', () => {
   show(<Load request={{}} />)
   expect(screen.getByRole('status')).toBeInTheDocument()
+})
+test('status chart uses live counts and omits empty segments', () => {
+  show(<StatusBreakdown statuses={{ UP: 3, DOWN: 1, PAUSED: 0 }} />)
+  expect(screen.getByRole('img', { name: 'UP 3, DOWN 1, PAUSED 0' }).children).toHaveLength(2)
+})
+test('each recent check links to its source monitor', () => {
+  show(
+    <Checks
+      items={[
+        {
+          _id: 'a',
+          monitorId: 'xyz',
+          monitorName: 'Store',
+          responseTime: 42,
+          status: 'UP',
+          statusCode: 200,
+        },
+      ]}
+    />,
+  )
+  expect(screen.getByRole('link', { name: 'Store' })).toHaveAttribute('href', '/monitors/xyz')
+  expect(screen.getByRole('table')).toHaveTextContent('42 ms')
 })
 test('failed lists can be retried and render an empty state', async () => {
   vi.spyOn(api, 'get')

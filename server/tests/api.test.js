@@ -152,7 +152,10 @@ test('groups consecutive failures, records investigation and resolves on recover
   await check()
   expect((await client.get(incidents)).body.data).toHaveLength(1)
   expect((await client.get(alerts)).body.unread).toBe(1)
-  expect((await client.get('/api/dashboard' + project)).body.data.activeIncidents).toBe(1)
+  const summary = (await client.get('/api/dashboard' + project)).body.data
+  expect(summary.activeIncidents).toBe(1)
+  expect(summary.checks[0].monitorName).toBe('Docs')
+  expect((await other.get('/api/dashboard' + project)).body.data.checks).toEqual([])
   endpoint = '/health'
   await check()
   const resolved = (await client.get(detail)).body.data

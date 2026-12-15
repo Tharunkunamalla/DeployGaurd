@@ -130,7 +130,23 @@ async function dashboard(filter) {
   const statuses = { PENDING: 0, UP: 0, DOWN: 0, DEGRADED: 0, PAUSED: 0 }
   for (const item of distribution) statuses[item._id] = item.count
   const totalMonitors = Object.values(statuses).reduce((a, b) => a + b, 0)
-  return { totalProjects, totalMonitors, statuses, activeIncidents, incidents, deployments, checks }
+  const sources = await Monitor.find({
+    ...filter,
+    _id: { $in: checks.map((check) => check.monitorId) },
+  }).select('name')
+  const names = new Map(sources.map((monitor) => [monitor.id, monitor.name]))
+  return {
+    totalProjects,
+    totalMonitors,
+    statuses,
+    activeIncidents,
+    incidents,
+    deployments,
+    checks: checks.map((check) => ({
+      ...check.toObject(),
+      monitorName: names.get(String(check.monitorId)) ?? null,
+    })),
+  }
 }
 
 function routes(api) {
