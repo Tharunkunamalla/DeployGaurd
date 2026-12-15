@@ -4,20 +4,22 @@ import { api, Load, useAction, useData } from './ui'
 
 function RecipientSettings({ settings }) {
   const { busy, run } = useAction()
-  const [enabled, setEnabled] = useState(settings.enabled)
-  const [rows, setRows] = useState(settings.recipients)
-  const [saved, setSaved] = useState(settings.recipients)
-  async function save(event) {
-    event.preventDefault()
-    const recipients = rows.map((r) => r.trim().toLowerCase()).filter(Boolean)
+  const [saved, setSaved] = useState(settings)
+  const [draft, setDraft] = useState('')
+  const { enabled, recipients } = saved
+  async function update(next, message) {
     const response = await run(
-      () => api.put('/email-alerts', { enabled, recipients }),
-      'Alert preferences saved',
+      () => api.put('/email-alerts', { enabled, recipients, ...next }),
+      message,
     )
-    if (response) {
-      setRows(response.data.data.recipients)
-      setSaved(response.data.data.recipients)
-    }
+    if (response) setSaved(response.data.data)
+    return response
+  }
+  async function add(event) {
+    event.preventDefault()
+    const email = draft.trim().toLowerCase()
+    if (email && (await update({ recipients: [...recipients, email] }, 'Team email added')))
+      setDraft('')
   }
   function test(email) {
     return (
@@ -35,14 +37,19 @@ function RecipientSettings({ settings }) {
     )
   }
   return (
-    <form className="card grid gap-5" onSubmit={save}>
+    <section className="card grid gap-5">
       <div className="row">
         <h2 className="tools">
           <Mail size={19} color="#ff8448" />
           Email alerts
         </h2>
         <label className="tools">
-          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={enabled}
+            disabled={busy}
+            onChange={(e) => update({ enabled: e.target.checked }, 'Alert preferences saved')}
+          />
           Enable alerts
         </label>
       </div>
@@ -63,46 +70,56 @@ function RecipientSettings({ settings }) {
         </div>
         {test(settings.primary)}
       </div>
-      <div className="row">
-        <b>Team emails · {rows.length}/5</b>
-        {rows.length < 5 && (
-          <button type="button" disabled={busy} onClick={() => setRows([...rows, ''])}>
+      <b aria-live="polite">Team emails · {recipients.length}/5</b>
+      {recipients.length < 5 && (
+        <form className="row" onSubmit={add}>
+          <input
+            style={{ flex: '1 1 220px', minWidth: 0 }}
+            type="email"
+            required
+            maxLength={254}
+            aria-label="New team email"
+            placeholder="teammate@example.com"
+            value={draft}
+            disabled={busy}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button className="primary" disabled={busy || !draft.trim()}>
             <Plus size={16} />
             Add email
           </button>
-        )}
-      </div>
-      {rows.map((email, index) => (
-        <div className="row" key={index}>
-          <input
-            style={{ flex: '1 1 220px', minWidth: 0 }}
-            aria-label={'Team email ' + (index + 1)}
-            type="email"
-            value={email}
-            placeholder="teammate@example.com"
-            disabled={busy}
-            onChange={(e) => setRows(rows.map((r, i) => (i === index ? e.target.value : r)))}
-          />
-          <div className="tools">
-            {saved.includes(email) && test(email)}
-            <button
-              type="button"
-              className="danger"
-              disabled={busy}
-              aria-label={'Remove team email ' + (index + 1)}
-              onClick={() => setRows(rows.filter((_, i) => i !== index))}
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-        </div>
-      ))}
-      <div className="tools">
-        <button disabled={busy} className="primary">
-          Save email settings
-        </button>
-      </div>
-    </form>
+        </form>
+      )}
+      {recipients.length === 0 ? (
+        <p>No team emails added yet.</p>
+      ) : (
+        <ul aria-label="Saved team emails" className="grid gap-3">
+          {recipients.map((email) => (
+            <li key={email} className="row">
+              <span style={{ overflowWrap: 'anywhere' }}>{email}</span>
+              <div className="tools">
+                {test(email)}
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={busy}
+                  aria-label={'Remove ' + email}
+                  onClick={() =>
+                    update(
+                      { recipients: recipients.filter((item) => item !== email) },
+                      'Team email removed',
+                    )
+                  }
+                >
+                  <Trash2 size={16} />
+                  Remove
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 export default function EmailAlerts() {
