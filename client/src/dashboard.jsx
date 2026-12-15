@@ -29,10 +29,27 @@ import {
 
 const count = (n, label) => n + ' ' + label + (n === 1 ? '' : 's')
 const fmt = (v, unit = '') => (v == null ? '—' : Number(v.toFixed(2)) + unit)
-export function Range({ value, set }) {
+const ranges = ['1h', '24h', '7d', '30d']
+
+export function useTimeRange(userId) {
+  const key = 'deployguard:range:' + userId
+  const [range, setRange] = useState(() => {
+    const saved = localStorage.getItem(key)
+    return ranges.includes(saved) ? saved : '24h'
+  })
+  function selectRange(value) {
+    if (!ranges.includes(value)) return
+    localStorage.setItem(key, value)
+    setRange(value)
+  }
+  return { range, selectRange }
+}
+
+export function Range() {
+  const { range, selectRange } = useContext(Session)
   return (
-    <select aria-label="Time range" value={value} onChange={(e) => set(e.target.value)}>
-      {['1h', '24h', '7d', '30d'].map((v) => (
+    <select aria-label="Time range" value={range} onChange={(e) => selectRange(e.target.value)}>
+      {ranges.map((v) => (
         <option key={v} value={v}>
           Last {v}
         </option>
@@ -219,14 +236,13 @@ export function StatusBreakdown({ statuses }) {
   )
 }
 export function Overview() {
-  const { filter } = useContext(Session)
-  const [range, set] = useState('24h')
+  const { filter, range, projectName } = useContext(Session)
   const request = useData('/dashboard' + filter)
   return (
     <>
-      <Heading title="Overview">
+      <Heading title={'Overview · ' + projectName}>
         <div className="tools">
-          <Range value={range} set={set} />
+          <Range />
           <Link className="primary" to={'/monitors/new' + filter}>
             + Monitor
           </Link>

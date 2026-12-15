@@ -101,12 +101,11 @@ export function Collection({ type }) {
 
 export function Service({ monitor = false }) {
   const { id } = useParams()
-  const { setProject } = useContext(Session)
+  const { setProject, range } = useContext(Session)
   const path = (monitor ? '/monitors/' : '/projects/') + id
   const req = useData(path)
   const { busy, run } = useAction()
   const navigate = useNavigate()
-  const [range, set] = useState('24h')
   async function remove() {
     if (!window.confirm('Permanently delete ' + req.data.name + ' and its monitoring history?'))
       return
@@ -164,7 +163,7 @@ export function Service({ monitor = false }) {
                     </button>
                     <Link to={'/projects/' + item.projectId}>Project →</Link>
                   </div>
-                  <Range value={range} set={set} />
+                  <Range />
                 </div>
               </section>
               <Stats range={range} url={path + '/analytics?range=' + range} />

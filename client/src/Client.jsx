@@ -18,7 +18,7 @@ import { io } from 'socket.io-client'
 import toast from 'react-hot-toast'
 import { api, Session, useData, Heading, date, explain } from './ui'
 import { Auth, Editor } from './forms'
-import { Overview } from './dashboard'
+import { Overview, useTimeRange } from './dashboard'
 import { Service, Collection } from './resources'
 import { Incident, Deployment, Integrations } from './events'
 
@@ -67,6 +67,7 @@ function Workspace() {
   const { user, setUser, refresh, revision } = useContext(Session)
   const [collapsed, collapse] = useState(false)
   const [project, setProject] = useState('')
+  const timeRange = useTimeRange(user._id)
   const [projects, setProjects] = useState([])
   const [online, setOnline] = useState(false)
   const [alerts, setAlerts] = useState(() => localStorage.getItem(user._id + 'alerts') !== 'false')
@@ -151,6 +152,10 @@ function Workspace() {
       value={{
         user,
         projects,
+        ...timeRange,
+        projectName: project
+          ? (projects.find((p) => p._id === project)?.name ?? 'Selected project')
+          : 'All projects',
         revision,
         refresh,
         filter: project ? '?projectId=' + project : '',

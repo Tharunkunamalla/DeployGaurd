@@ -5,11 +5,36 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom'
 import { Session, api, Load, List, MonitorRow } from './ui'
 import { Auth, Editor } from './forms'
-import { Checks, StatusBreakdown } from './dashboard'
+import { Checks, StatusBreakdown, Range, useTimeRange } from './dashboard'
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.restoreAllMocks()
+})
+function RangeFixture({ id }) {
+  const preference = useTimeRange(id)
+  return (
+    <Session.Provider value={preference}>
+      <Range />
+    </Session.Provider>
+  )
+}
+test('the selected time window survives remounts and stays private to each account', () => {
+  const picker = () => screen.getByLabelText('Time range')
+  const view = render(<RangeFixture id="first" />)
+  expect(picker()).toHaveValue('24h')
+  fireEvent.change(picker(), { target: { value: '1h' } })
+  view.unmount()
+  const other = render(<RangeFixture id="second" />)
+  expect(picker()).toHaveValue('24h')
+  other.unmount()
+  const returning = render(<RangeFixture id="first" />)
+  expect(picker()).toHaveValue('1h')
+  fireEvent.change(picker(), { target: { value: '7d' } })
+  returning.unmount()
+  render(<RangeFixture id="first" />)
+  expect(picker()).toHaveValue('7d')
 })
 function show(content) {
   return render(
