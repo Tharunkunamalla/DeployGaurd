@@ -8,6 +8,23 @@ When a website goes down after a release, the health checks, deployment logs and
 
 The React dashboard tracks live service checks, availability, latency and incidents. GitHub webhook events can identify a recent deployment for investigation. The public walkthrough remains a local simulation.
 
+## Features
+
+- Group monitors by project and environment. Run a check on demand or schedule repeated checks.
+- Filter the dashboard by project and time range to compare availability, average response time, P95 latency and estimated downtime.
+- Track one incident across repeated failures, acknowledge it and see when the service recovers.
+- Compare incidents with recent GitHub deployments. Use the timing to decide which release to investigate.
+- Receive live in-app notifications and optionally email the account owner and up to five teammates.
+
+## Technology
+
+| Layer | Tools |
+| --- | --- |
+| Dashboard | React, Vite, Tailwind CSS, GSAP, React Hot Toast |
+| API and monitoring | Node.js, Express, Undici, Socket.IO, Nodemailer |
+| Storage | MongoDB replica set, Mongoose |
+| Testing and delivery | Jest, Vitest, Supertest, React Testing Library, GitHub Actions, Docker Compose, Nginx |
+
 ## Screenshots
 
 ![DeployGuard overview with response times, availability and incident counts](docs/screenshots/overview.png)
@@ -115,11 +132,21 @@ Users own projects. Projects group monitors and deployment events. Each monitor 
 
 GitHub Actions verifies the application and container stack on pushes to main and pull requests. The workflow builds and tests disposable images on its runner. Public hosting and a live GitHub webhook require a separate deployment.
 
-Codex assisted with implementation, tests and debugging. One issue arose when the MongoDB driver handshake failed under Jest. The database and API suites now use Vitest, with Jest retained for isolated probe tests. The Code0 activity log is reserved for the applicant’s actual VS Code sessions.
+## AI development experience
+
+I used OpenAI Codex to turn issues I found while using DeployGuard into code changes and tests. Code0 was not used. The most useful debugging lesson came from email alerts. Seeing a notification in the dashboard only confirmed that the monitor detected an event. Checking the delivery record separately revealed that alerts were disabled and the server still needed a sender.
+
+| Task | What Codex helped me change | How to verify it |
+| --- | --- | --- |
+| [Dashboard filters](https://github.com/Tharunkunamalla/DeployGaurd/commit/033f3ee) | Remember the selected time range and label the project scope of the metrics. | Select Last 1h, visit Monitors and return to Overview. |
+| [Team alerts](https://github.com/Tharunkunamalla/DeployGaurd/commit/4997b11) | Send individual copies of the same alert and retry only failed recipients. | Run the server tests. The mail test simulates one failed recipient and checks who gets the retry. |
+| [Recipient management](https://github.com/Tharunkunamalla/DeployGaurd/commit/819fe43) | Separate the entry field from saved addresses and clear it after a successful save. | Add a teammate, reload, remove the address and reload again. |
+| [Delivery diagnostics](https://github.com/Tharunkunamalla/DeployGaurd/commit/4692fe0) | Show skipped messages and explain when email delivery is paused. | Open Notifications with SMTP unset and check the warning. |
 
 ## License
 
 The owner has not selected a license.
+
 ## Email alerts
 
 Configure one sender in the server .env file using SMTP_HOST, SMTP_PORT (587 for STARTTLS or 465 for implicit TLS), SMTP_USER, SMTP_PASS and SMTP_FROM (an authorized sender address). Restart the API. Keep credentials private. The previous Web3Forms key cannot authenticate SMTP.
