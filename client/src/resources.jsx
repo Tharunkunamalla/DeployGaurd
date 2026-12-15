@@ -80,7 +80,10 @@ export function Collection({ type }) {
                 <div>
                   <b>{n.title}</b>
                   <p>{n.message}</p>
-                  <p>{date(n.createdAt)}</p>
+                  <p>
+                    {date(n.createdAt)}
+                    {n.mailStatus && n.mailStatus !== 'skipped' && ' · Email ' + n.mailStatus}
+                  </p>
                 </div>
                 {!n.read && (
                   <button

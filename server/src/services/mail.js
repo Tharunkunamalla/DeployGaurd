@@ -63,7 +63,7 @@ async function submit(key, subject, message, send = fetch) {
     body: JSON.stringify({ access_key: key, subject, from_name: 'DeployGuard', message }),
   })
   if (!response.ok || (await response.json()).success !== true)
-    throw Error('Provider rejected alert')
+    throw Error('Web3Forms rejected alert (HTTP ' + response.status + ')')
 }
 const fingerprint = (value) => createHash('sha256').update(value).digest('hex')
 const labels = {

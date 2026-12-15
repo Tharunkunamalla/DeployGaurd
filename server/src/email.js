@@ -69,7 +69,12 @@ module.exports = function emailRoutes(api, secret) {
           'DeployGuard test alert',
           'This is a test of your email alerts. No incident has occurred.',
         )
-      } catch {
+      } catch (error) {
+        if (error.message === 'Web3Forms rejected alert (HTTP 403)')
+          fail(
+            502,
+            'Web3Forms denied access. Ask support to enable server-side submissions for this server IP.',
+          )
         fail(502, 'Web3Forms did not confirm the test. Check the key and provider settings.')
       }
       res.json({ data: { accepted: true } })

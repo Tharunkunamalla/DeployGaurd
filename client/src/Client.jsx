@@ -46,6 +46,8 @@ function Account() {
     </>
   )
 }
+import EmailAlerts from './EmailAlerts'
+
 function Preferences() {
   const { alerts, setAlerts } = useContext(Session)
   return (
@@ -59,6 +61,7 @@ function Preferences() {
         <Link to="/profile">View profile →</Link>
         <Link to="/integrations">Manage integrations →</Link>
       </section>
+      <EmailAlerts />
     </>
   )
 }

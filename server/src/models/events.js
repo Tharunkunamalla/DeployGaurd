@@ -79,7 +79,12 @@ const notification = new Schema(
     title: text(200),
     message: text(1000),
     read: { type: Boolean, default: false },
-    mailStatus: choice(['queued', 'sending', 'accepted', 'partial', 'failed', 'skipped'], 'queued'),
+    mailStatus: choice(
+      ['queued', 'sending', 'accepted', 'partial', 'failed', 'skipped'],
+      function () {
+        return this.isNew ? 'queued' : 'skipped'
+      },
+    ),
     mailDueAt: { type: Date, default: Date.now, select: false },
     mailAttempts: { type: Number, default: 0, select: false },
     mailAccepted: { type: [String], select: false },
