@@ -33,7 +33,7 @@ Use an expiring HttpOnly SameSite cookie, Secure in production. Require exact al
 | POST | /webhooks/github/:integrationId | raw body, X-Hub-Signature-256, X-GitHub-Delivery and X-GitHub-Event. Duplicate returns 200 |
 | GET | /notifications | include unread count |
 | PATCH | /notifications/:id/read, /notifications/read-all | idempotent |
-| GET | /dashboard, /dashboard/analytics | current state or range metrics |
+| GET | /dashboard, /dashboard/analytics | current state or range metrics. Dashboard checks include monitorId and the current monitorName, which can be null if removed during the request |
 
 Filter lists by projectId where applicable. Page newest first by timestamp and _id with cursor and limit (default 25, max 100). Analytics range accepts 1h, 24h (default), 7d or 30d. Socket.IO uses WebSocket transport on /socket.io, the session cookie and an exact Origin match. The private change event contains type and id, plus an alert title for new notifications. Clients refetch after reconnect and poll during outages. Logout disconnects all signed-in tabs.
 
