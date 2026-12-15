@@ -7,6 +7,16 @@ const user = new Schema(
     sessionVersion: { type: Number, default: 0, select: false },
     passwordHash: { ...text(100), select: false },
     preferences: { liveAlerts: { type: Boolean, default: true } },
+    mail: {
+      type: new Schema(
+        {
+          enabled: Boolean,
+          recipients: [{ email: String, ciphertext: String }],
+        },
+        { _id: false },
+      ),
+      select: false,
+    },
   },
   {
     ...options,
@@ -14,6 +24,7 @@ const user = new Schema(
       transform: (_, result) => {
         delete result.passwordHash
         delete result.sessionVersion
+        delete result.mail
       },
     },
   },

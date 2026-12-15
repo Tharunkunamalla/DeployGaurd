@@ -79,11 +79,16 @@ const notification = new Schema(
     title: text(200),
     message: text(1000),
     read: { type: Boolean, default: false },
+    mailStatus: choice(['queued', 'sending', 'accepted', 'partial', 'failed', 'skipped'], 'queued'),
+    mailDueAt: { type: Date, default: Date.now, select: false },
+    mailAttempts: { type: Number, default: 0, select: false },
+    mailAccepted: { type: [String], select: false },
     eventKey: text(200),
   },
   options,
 )
 notification.index({ ownerId: 1, eventKey: 1 }, { unique: true })
+notification.index({ mailDueAt: 1 }, { sparse: true })
 notification.index({ ownerId: 1, read: 1, createdAt: -1, _id: -1 })
 
 module.exports = {

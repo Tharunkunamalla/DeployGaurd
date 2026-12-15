@@ -84,7 +84,10 @@ async function evaluate(monitor, sample, previous, session) {
     await notify(
       'latency',
       monitor.name + ' is slow',
-      sample.responseTime + ' ms. Inspect database queries and external dependencies.',
+      sample.responseTime +
+        ' ms exceeded the ' +
+        monitor.latencyThreshold +
+        ' ms threshold. Inspect database queries and external dependencies.',
     )
   }
 }
