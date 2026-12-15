@@ -7,4 +7,4 @@
 - GitHub delivery requires a reachable HTTPS webhook. Only explicitly configured workflow names and actual deployment events can qualify. Correlation looks for an already received deployment in the same project and environment. Late arrivals are not backfilled. Matching timestamps cannot establish causation.
 - Private updates require MongoDB change streams and WebSocket support. The client refetches after reconnect. Restart the API if its database change stream fails permanently.
 - Compose supplies one local replica member without authentication. It offers persistence but no failover. Use managed replicas and protected credentials for shared deployments.
-- The service currently supports individual accounts and in-app alerts. Future work could add multi-region probes, email delivery and shared projects. Consider a job queue and shared Socket.IO adapter only when scaling beyond one process.
+- Web3Forms routes each key to its registered inbox. The worker retries failed deliveries up to three total attempts. A crash after provider acceptance but before recording it can cause a duplicate.

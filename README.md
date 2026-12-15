@@ -120,3 +120,10 @@ Codex assisted with implementation, tests and debugging. One issue arose when th
 ## License
 
 The owner has not selected a license.
+## Email alerts
+
+Open Settings → Email alerts to connect the Web3Forms key for your sign-in email. Add up to five extra inboxes with a separate key for each. Each key determines the actual destination. Save and use Send test to verify each inbox. The browser alert switch is independent.
+
+For automatic setup on one account, set WEB3FORMS_EMAIL to the matching sign-in email and WEB3FORMS_ACCESS_KEY in the server environment. Restart the API. Keys entered in Settings are encrypted using a key derived from JWT_SECRET. Reconnect them after rotating that secret.
+
+New outages, high latency, recovery and failed deployments are processed in the background. Web3Forms receives the project name, environment, notification title, message and timestamp. Notifications show provider acceptance, which does not guarantee inbox delivery. If Web3Forms returns HTTP 403, ask their support to enable server-side submissions for your server IP.

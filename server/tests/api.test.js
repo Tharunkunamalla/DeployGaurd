@@ -409,3 +409,65 @@ test('sample history belongs to a separate account with monitoring paused', asyn
   expect(stats).toMatchObject({ total: 96, failed: 4, estimatedDowntime: 3600000 })
   expect((await other.get('/api/dashboard/analytics?range=7d')).body.data.total).toBe(0)
 }, 15000)
+
+test('isolates recipient keys and retries only rejected alerts', async () => {
+  const { Notification } = require('../src/models/events')
+  const { User } = require('../src/models/accounts')
+  const { deliverOne, submit } = require('../src/services/mail')
+  const agent = request.agent(app).set(headers)
+  const email = 'mail@example.org'
+  await agent
+    .post('/api/auth/register')
+    .send({ ...account, email })
+    .expect(201)
+  const projectId = (await agent.post('/api/projects').send({ name: 'Shop' }).expect(201)).body.data
+    ._id
+  const ownerId = (await User.findOne({ email }))._id
+  const path = '/api/email-alerts'
+  const recipients = [
+    { email, key: randomUUID() },
+    { email: 'team@example.org', key: randomUUID() },
+  ]
+  await agent
+    .put(path)
+    .send({ enabled: true, recipients: [recipients[0], recipients[0]] })
+    .expect(400)
+  const saved = await agent.put(path).send({ enabled: true, recipients }).expect(200)
+  expect(saved.text).not.toContain(recipients[0].key)
+  expect(JSON.stringify(await User.collection.findOne({ _id: ownerId }))).not.toContain(
+    recipients[1].key,
+  )
+  expect((await other.get(path).expect(200)).text).not.toContain('team@example.org')
+  await Notification.updateMany({}, { $unset: { mailDueAt: 1 } })
+  const event = {
+    ownerId,
+    projectId,
+    type: 'outage',
+    title: 'Offline',
+    message: 'Three failures',
+    eventKey: randomUUID(),
+  }
+  const job = await Notification.create(event)
+  const sent = []
+  const send = async (key, subject) => {
+    expect(subject).toContain('Shop')
+    sent.push(key)
+    if (sent.length === 2) throw Error('temporary')
+  }
+  await deliverOne(sessionSecret, send)
+  expect((await Notification.findById(job.id)).mailStatus).toBe('queued')
+  await Notification.updateOne({ _id: job.id }, { mailDueAt: new Date(0) })
+  await deliverOne(sessionSecret, send)
+  expect(sent).toEqual([recipients[0].key, recipients[1].key, recipients[1].key])
+  expect((await Notification.findById(job.id)).mailStatus).toBe('accepted')
+  await agent
+    .put(path)
+    .send({ enabled: false, recipients: [{ email }] })
+    .expect(200)
+  await Notification.create({ ...event, eventKey: randomUUID() })
+  await deliverOne(sessionSecret, send)
+  expect(sent).toHaveLength(3)
+  await expect(
+    submit('fake', 'test', 'message', async () => ({ ok: false, status: 403 })),
+  ).rejects.toThrow('403')
+})
