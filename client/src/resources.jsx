@@ -32,6 +32,7 @@ const rows = {
 }
 
 export function Collection({ type }) {
+  const { data: mail } = useData(type === 'notifications' ? '/email-alerts' : null)
   const { filter } = useContext(Session)
   const { busy, run } = useAction()
   const title = type[0].toUpperCase() + type.slice(1)
@@ -69,6 +70,16 @@ export function Collection({ type }) {
         )}
         {type === 'deployments' && <Link to="/integrations">Connect GitHub →</Link>}
       </Heading>
+      {type === 'notifications' && mail && (!mail.enabled || !mail.configured) && (
+        <aside className="card row" role="status">
+          <div>
+            <b style={{ color: '#ff995e' }}>Email delivery paused</b>
+            {!mail.enabled && <p>Email alerts are switched off for your account.</p>}
+            {!mail.configured && <p>The server needs an SMTP sender before it can send alerts.</p>}
+          </div>
+          <Link to="/settings">Email settings →</Link>
+        </aside>
+      )}
       <section className="card">
         <List
           url={url}
@@ -82,7 +93,7 @@ export function Collection({ type }) {
                   <p>{n.message}</p>
                   <p>
                     {date(n.createdAt)}
-                    {n.mailStatus && n.mailStatus !== 'skipped' && ' · Email ' + n.mailStatus}
+                    {n.mailStatus ? ' · Email ' + n.mailStatus : ' · No email record'}
                   </p>
                 </div>
                 {!n.read && (
