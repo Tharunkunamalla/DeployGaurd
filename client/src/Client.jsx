@@ -102,7 +102,18 @@ function Workspace() {
     localStorage.setItem(user._id + 'alerts', String(alerts))
   }, [alerts, user])
   useEffect(() => {
-    const socket = io({ transports: ['websocket'], reconnectionDelayMax: 5000 })
+    const liveOrigin = import.meta.env.VITE_LIVE_ORIGIN
+    const socket = io(liveOrigin || window.location.origin, {
+      transports: ['websocket'],
+      reconnectionDelayMax: 5000,
+      ...(liveOrigin && {
+        auth: (done) =>
+          api
+            .post('/auth/live')
+            .then(({ data }) => done(data.data))
+            .catch(() => done({ unavailable: true })),
+      }),
+    })
     let timer,
       stale = false
     const changed = () => {
@@ -126,7 +137,7 @@ function Workspace() {
       if (reason === 'io server disconnect') setUser(null)
     })
     socket.on('connect_error', (e) => {
-      if (e.message === 'Unauthorized') setUser(null)
+      if (e.message === 'Unauthorized' && !liveOrigin) setUser(null)
     })
     socket.on('change', (event) => {
       changed()

@@ -2,6 +2,10 @@
 
 Deploy confidently. Monitor continuously. Resolve faster.
 
+[Try the interactive demo](https://deployguard-eight.vercel.app/) · [Run the full application](#docker-quick-start)
+
+The public demo simulates five HTTP checks and includes a dashboard screenshot. Accounts, background checks and live updates require the API and MongoDB.
+
 [![Verify DeployGuard](https://github.com/Tharunkunamalla/DeployGaurd/actions/workflows/ci.yml/badge.svg)](https://github.com/Tharunkunamalla/DeployGaurd/actions/workflows/ci.yml)
 
 When a website goes down after a release, the health checks, deployment logs and incident notes often live in different tools. DeployGuard brings them together so developers can investigate across hosting providers.
@@ -94,7 +98,7 @@ To exercise incidents without a public demo host, run `npm test -w server`. This
 
 Checks measure elapsed time to response headers. Bodies are discarded and redirects are never followed. The six workers poll every two seconds and schedule from completion. A cancelled or failed write can leave a lease for up to 60 seconds. Monitoring history expires after RETENTION_DAYS (default 30). Changing an existing TTL index requires a database migration. Incident downtime sums the clipped durations of confirmed incidents across monitors, including pauses during unresolved incidents. It can exceed wall-clock time. Availability counts only completed checks.
 
-Protect outbound traffic with network egress controls before public hosting. Do not put credentials or sensitive query parameters in monitored URLs. The app has no public hosting configured.
+Protect outbound traffic with network egress controls before public hosting. Do not put credentials or sensitive query parameters in monitored URLs.
 
 ## GitHub integration
 

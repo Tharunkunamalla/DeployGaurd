@@ -29,10 +29,18 @@ module.exports = function live(
   io.engine.use(parseCookie)
   io.use(async (socket, next) => {
     try {
-      const claims = jwt.verify(socket.request.cookies.dg, secret, { algorithms: ['HS256'] })
+      const ticket = socket.handshake.auth?.ticket
+      const claims = ticket
+        ? jwt.verify(ticket, secret + ':live', {
+            algorithms: ['HS256'],
+            audience: 'deployguard-live',
+          })
+        : jwt.verify(socket.request.cookies.dg, secret, { algorithms: ['HS256'] })
+      const expiry = ticket ? claims.sessionExpiry : claims.exp
+      if (!Number.isFinite(expiry) || expiry * 1000 <= Date.now()) throw Error()
       if (!(await User.exists({ _id: claims.sub, sessionVersion: claims.v }))) throw Error()
       socket.data.owner = claims.sub
-      socket.data.expires = claims.exp * 1000
+      socket.data.expires = expiry * 1000
       next()
     } catch {
       next(new Error('Unauthorized'))

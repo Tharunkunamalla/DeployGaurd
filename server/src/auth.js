@@ -62,7 +62,18 @@ function auth(api, secret, secure) {
     }
     req.user = await User.findOne({ _id: claims.sub, sessionVersion: claims.v })
     if (!req.user) fail(401, 'Session expired')
+    req.sessionClaims = claims
     next()
+  })
+  api.post('/auth/live', (req, res) => {
+    const { sub, v, exp } = req.sessionClaims
+    const ticket = jwt.sign({ v, sessionExpiry: exp }, secret + ':live', {
+      subject: sub,
+      audience: 'deployguard-live',
+      expiresIn: 60,
+      algorithm: 'HS256',
+    })
+    res.json({ data: { ticket } })
   })
   api.get('/auth/me', (req, res) => res.json({ data: profile(req.user) }))
   api.post('/auth/logout', async (req, res) => {

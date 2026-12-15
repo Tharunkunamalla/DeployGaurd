@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: deployguard-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --omit=dev --workspace server
+    startCommand: node server/src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: CLIENT_ORIGIN
+        value: https://deployguard-eight.vercel.app
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false

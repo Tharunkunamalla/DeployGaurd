@@ -18,6 +18,7 @@ import './style.css'
 
 const Client = React.lazy(() => import('./Client'))
 const repository = 'https://github.com/Tharunkunamalla/DeployGaurd'
+const demo = import.meta.env.MODE === 'demo'
 const steps = [
   ['Check passed', 'The endpoint returned the expected HTTP 200.'],
   ['First failure', 'HTTP 503 starts a failure streak.'],
@@ -94,12 +95,20 @@ function App() {
           <a className="repo" href={repository}>
             <GitBranch size={16} /> GitHub <ArrowUpRight size={15} />
           </a>
-          <Link to="/login">Sign in</Link>
+          {demo ? (
+            <a href={repository + '#docker-quick-start'}>Run locally</a>
+          ) : (
+            <Link to="/login">Sign in</Link>
+          )}
         </div>
       </header>
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-14 items-center py-16 lg:py-28">
         <div>
-          <small>Application monitoring / Deployment intelligence</small>
+          <small>
+            {demo
+              ? 'Interactive demo / Simulated checks'
+              : 'Application monitoring / Deployment intelligence'}
+          </small>
           <h1>
             Deploy confidently.
             <br />
@@ -111,9 +120,15 @@ function App() {
             See how DeployGuard groups failed HTTP checks into one incident and tracks recovery.
           </p>
           <div className="tools mt-8">
-            <Link className="primary" to="/register">
-              Get started <ArrowRight size={16} />
-            </Link>
+            {demo ? (
+              <a className="primary" href="#dashboard">
+                View dashboard <ArrowRight size={16} />
+              </a>
+            ) : (
+              <Link className="primary" to="/register">
+                Get started <ArrowRight size={16} />
+              </Link>
+            )}
             <a href={repository + '/blob/main/docs/ARCHITECTURE.md'}>
               Explore the architecture <ArrowUpRight size={17} />
             </a>
@@ -137,7 +152,10 @@ function App() {
           </article>
         ))}
       </section>
-      <section className="grid lg:grid-cols-[1fr_1.6fr] gap-10 items-center py-16 border-t border-white/10">
+      <section
+        id="dashboard"
+        className="grid lg:grid-cols-[1fr_1.6fr] gap-10 items-center py-16 border-t border-white/10"
+      >
         <div>
           <small>How it works</small>
           <h2>From first check to recovery</h2>
@@ -161,9 +179,15 @@ function App() {
               </p>
             </li>
           </ol>
-          <Link className="primary" to="/register">
-            Create a workspace <ArrowRight size={16} />
-          </Link>
+          {demo ? (
+            <a className="primary" href={repository + '/blob/main/docs/screenshots/recovery.png'}>
+              View recovery timeline <ArrowUpRight size={16} />
+            </a>
+          ) : (
+            <Link className="primary" to="/register">
+              Create a workspace <ArrowRight size={16} />
+            </Link>
+          )}
         </div>
         <figure className="min-w-0">
           <a
@@ -202,7 +226,7 @@ createRoot(document.getElementById('root')).render(
     <React.Suspense fallback={<div className="skeleton" />}>
       <Routes>
         <Route path="/" element={<App />} />
-        <Route path="*" element={<Client />} />
+        <Route path="*" element={demo ? <App /> : <Client />} />
       </Routes>
     </React.Suspense>
     <Toaster toastOptions={{ style: { background: '#242424', color: 'white' } }} />

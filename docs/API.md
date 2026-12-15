@@ -32,6 +32,7 @@ Use an expiring HttpOnly SameSite cookie, Secure in production. Require exact al
 | POST | /projects/:id/integration | require a repository, generate or rotate the ID and signing secret. Only the owner receives the secret on creation |
 | POST | /webhooks/github/:integrationId | raw body, X-Hub-Signature-256, X-GitHub-Delivery and X-GitHub-Event. Duplicate returns 200 |
 | GET | /notifications | include unread count |
+| POST | /auth/live | authenticated, returns a WebSocket ticket valid for 60 seconds. An established connection expires with the original session |
 | GET | /email-alerts | account inbox, enabled flag and inbox labels without keys |
 | PUT | /email-alerts | enabled and recipients array of up to five unique team email addresses. The owner is included automatically |
 | POST | /email-alerts/test | email of a saved inbox, limited to five requests per ten minutes |

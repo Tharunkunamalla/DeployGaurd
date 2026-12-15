@@ -411,8 +411,9 @@ test('sockets authenticate, reconnect, isolate owners and expire on logout', asy
   const stop = require('../src/live')(server, { secret: sessionSecret, origin })
   const url = 'http://127.0.0.1:' + server.address().port
   const sockets = []
-  function connect(cookie = '') {
+  function connect(cookie = '', auth = {}) {
     const socket = io(url, {
+      auth,
       transports: ['websocket'],
       forceNew: true,
       reconnection: false,
@@ -433,6 +434,13 @@ test('sockets authenticate, reconnect, isolate owners and expire on logout', asy
     const bad = connect()
     expect((await once(bad, 'connect_error'))[0].message).toBe('Unauthorized')
     const cookie = await login(account.email)
+    const { body } = await client.post('/api/auth/live').expect(200)
+    const direct = connect('', body.data)
+    await once(direct, 'connect')
+    await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', 'dg=' + body.data.ticket)
+      .expect(401)
     const a = connect(cookie)
     await once(a, 'connect')
     const b = connect(await login('other@example.org'))
@@ -451,6 +459,7 @@ test('sockets authenticate, reconnect, isolate owners and expire on logout', asy
     await closed
     expect(seen.some((e) => e.id === event.id)).toBe(false)
     expect((await once(connect(cookie), 'connect_error'))[0].message).toBe('Unauthorized')
+    expect((await once(connect('', body.data), 'connect_error'))[0].message).toBe('Unauthorized')
   } finally {
     sockets.forEach((s) => s.disconnect())
     await stop()
