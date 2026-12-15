@@ -15,7 +15,7 @@ async function start() {
   const server = app.listen(Number(process.env.PORT || 4000), process.env.HOST || '127.0.0.1')
   await once(server, 'listening')
   const closeLive = require('./live')(server)
-  const stopMailer = require('./services/mail').startMailer(process.env.JWT_SECRET)
+  const stopMailer = require('./services/mail').startMailer()
   engine.start()
   logger.info({ port: server.address().port }, 'DeployGuard ready')
 

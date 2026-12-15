@@ -151,7 +151,13 @@ function webhook(api, secret) {
               projectId,
               type: 'deployment',
               title: 'Deployment failed',
-              message: repo + ' · ' + data.commitSha.slice(0, 7),
+              message:
+                repo +
+                ' · ' +
+                data.commitSha.slice(0, 7) +
+                ' · ' +
+                data.conclusion +
+                '. Check the failed step in GitHub Actions.',
               eventKey: 'deployment:' + record.id,
             }).save({ session })
           }

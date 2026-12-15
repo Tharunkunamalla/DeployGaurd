@@ -57,7 +57,7 @@ async function evaluate(monitor, sample, previous, session) {
     })
       .sort({ deployedAt: -1 })
       .session(session)
-    await new Incident({
+    const opened = await new Incident({
       relatedDeploymentId: latest?._id,
       ...scope,
       title,
@@ -69,7 +69,19 @@ async function evaluate(monitor, sample, previous, session) {
         'Compare the expected response with server logs and verify upstream connectivity.',
       ],
     }).save({ session })
-    await notify('outage', title, sample.errorMessage)
+    await notify(
+      'outage',
+      title,
+      [
+        errorType,
+        'Three consecutive checks failed.',
+        sample.errorMessage,
+        ...opened.recommendations,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .slice(0, 1000),
+    )
     return
   }
 

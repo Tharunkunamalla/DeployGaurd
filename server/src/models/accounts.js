@@ -11,7 +11,7 @@ const user = new Schema(
       type: new Schema(
         {
           enabled: Boolean,
-          recipients: [{ email: String, ciphertext: String }],
+          recipients: [{ email: String }],
         },
         { _id: false },
       ),

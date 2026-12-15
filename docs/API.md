@@ -33,7 +33,7 @@ Use an expiring HttpOnly SameSite cookie, Secure in production. Require exact al
 | POST | /webhooks/github/:integrationId | raw body, X-Hub-Signature-256, X-GitHub-Delivery and X-GitHub-Event. Duplicate returns 200 |
 | GET | /notifications | include unread count |
 | GET | /email-alerts | account inbox, enabled flag and inbox labels without keys |
-| PUT | /email-alerts | enabled and recipients array with email and Web3Forms key. Omit managed inboxes and leave saved keys out to retain them |
+| PUT | /email-alerts | enabled and recipients array of up to five unique team email addresses. The owner is included automatically |
 | POST | /email-alerts/test | email of a saved inbox, limited to five requests per ten minutes |
 | PATCH | /notifications/:id/read, /notifications/read-all | idempotent |
 | GET | /dashboard, /dashboard/analytics | current state or range metrics. Dashboard checks include monitorId and the current monitorName, which can be null if removed during the request |

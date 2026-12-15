@@ -410,10 +410,10 @@ test('sample history belongs to a separate account with monitoring paused', asyn
   expect((await other.get('/api/dashboard/analytics?range=7d')).body.data.total).toBe(0)
 }, 15000)
 
-test('isolates recipient keys and retries only rejected alerts', async () => {
+test('includes the owner, isolates team addresses and retries only rejected alerts', async () => {
   const { Notification } = require('../src/models/events')
   const { User } = require('../src/models/accounts')
-  const { deliverOne, submit } = require('../src/services/mail')
+  const { deliverOne } = require('../src/services/mail')
   const agent = request.agent(app).set(headers)
   const email = 'mail@example.org'
   await agent
@@ -424,19 +424,17 @@ test('isolates recipient keys and retries only rejected alerts', async () => {
     ._id
   const ownerId = (await User.findOne({ email }))._id
   const path = '/api/email-alerts'
-  const recipients = [
-    { email, key: randomUUID() },
-    { email: 'team@example.org', key: randomUUID() },
-  ]
+  const recipients = ['team@example.org']
   await agent
     .put(path)
-    .send({ enabled: true, recipients: [recipients[0], recipients[0]] })
+    .send({ enabled: true, recipients: [email] })
+    .expect(400)
+  await agent
+    .put(path)
+    .send({ enabled: true, recipients: ['team@example.org', 'TEAM@example.org'] })
     .expect(400)
   const saved = await agent.put(path).send({ enabled: true, recipients }).expect(200)
-  expect(saved.text).not.toContain(recipients[0].key)
-  expect(JSON.stringify(await User.collection.findOne({ _id: ownerId }))).not.toContain(
-    recipients[1].key,
-  )
+  expect(saved.body.data.recipients).toEqual(recipients)
   expect((await other.get(path).expect(200)).text).not.toContain('team@example.org')
   await Notification.updateMany({}, { $unset: { mailDueAt: 1 } })
   const event = {
@@ -449,25 +447,23 @@ test('isolates recipient keys and retries only rejected alerts', async () => {
   }
   const job = await Notification.create(event)
   const sent = []
-  const send = async (key, subject) => {
+  const messages = []
+  const send = async (key, subject, message) => {
+    messages.push(message)
     expect(subject).toContain('Shop')
     sent.push(key)
     if (sent.length === 2) throw Error('temporary')
   }
-  await deliverOne(sessionSecret, send)
+  await deliverOne(send)
   expect((await Notification.findById(job.id)).mailStatus).toBe('queued')
   await Notification.updateOne({ _id: job.id }, { mailDueAt: new Date(0) })
-  await deliverOne(sessionSecret, send)
-  expect(sent).toEqual([recipients[0].key, recipients[1].key, recipients[1].key])
+  await deliverOne(send)
+  expect(sent).toEqual([email, recipients[0], recipients[0]])
+  expect(new Set(messages).size).toBe(1)
+  expect(messages[0]).toContain('Three failures')
   expect((await Notification.findById(job.id)).mailStatus).toBe('accepted')
-  await agent
-    .put(path)
-    .send({ enabled: false, recipients: [{ email }] })
-    .expect(200)
+  await agent.put(path).send({ enabled: false, recipients: [] }).expect(200)
   await Notification.create({ ...event, eventKey: randomUUID() })
-  await deliverOne(sessionSecret, send)
+  await deliverOne(send)
   expect(sent).toHaveLength(3)
-  await expect(
-    submit('fake', 'test', 'message', async () => ({ ok: false, status: 403 })),
-  ).rejects.toThrow('403')
 })
