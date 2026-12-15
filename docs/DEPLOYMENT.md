@@ -1,5 +1,25 @@
 # Running DeployGuard
 
+## Vercel and Render
+
+The [public Vercel demo](https://deployguard-eight.vercel.app/) runs the client in demo mode. Use `npm run build -w client -- --mode demo` to reproduce it. For a full deployment, use the normal client build after the API is healthy.
+
+1. Create a MongoDB Atlas replica set and a dedicated database user scoped to the DeployGuard database. Allow access from the Render service's outbound addresses. Keep the connection string in Render's secret settings.
+2. Use [the Render blueprint](../render.yaml) from the repository root. Supply MONGODB_URI and set CLIENT_ORIGIN to the exact production Vercel origin. Preserve the generated JWT_SECRET across releases. The free service can sleep during inactivity, interrupting monitoring. Use an always-on instance for continuous checks.
+3. Verify that the API's `/api/health` returns `data.ready` set to true. Build with VITE_LIVE_ORIGIN set to the Render HTTPS origin without a trailing slash. Run `npm run build -w client`.
+4. Deploy just the contents of client/dist as static files with the following vercel.json inside the output directory. Replace the sample origin with the same Render HTTPS origin before deployment.
+
+```json
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://YOUR-SERVICE.onrender.com/api/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
+```
+
+HTTP requests stay on the frontend origin through the rewrite. The client obtains a short-lived ticket from the authenticated API for a direct WebSocket connection to Render. Verify registration, page reload, live events and logout on the public origin. Never put MongoDB credentials or signing keys in a VITE variable.
+
 ## Local containers
 
 Use Linux containers and Docker Compose v2 with support for --wait. Build from the repository root. The build context contains only workspace manifests, lockfile, web configuration and application sources.
