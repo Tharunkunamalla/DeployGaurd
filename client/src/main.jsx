@@ -13,6 +13,7 @@ import {
 import gsap from 'gsap'
 import toast, { Toaster } from 'react-hot-toast'
 import '@fontsource-variable/inter'
+import preview from '../../docs/screenshots/overview.png'
 import './style.css'
 
 const Client = React.lazy(() => import('./Client'))
@@ -120,7 +121,10 @@ function App() {
         </div>
         <Walkthrough />
       </div>
-      <footer className="grid md:grid-cols-3 gap-10 border-t border-white/10 py-10">
+      <section
+        aria-label="Features"
+        className="grid md:grid-cols-3 gap-10 border-t border-white/10 py-10"
+      >
         {[
           ['HTTP checks', 'Compare each response with the status and latency you expect.'],
           ['Incident timeline', 'Track failures from the first missed check through recovery.'],
@@ -132,6 +136,62 @@ function App() {
             <p>{detail}</p>
           </article>
         ))}
+      </section>
+      <section className="grid lg:grid-cols-[1fr_1.6fr] gap-10 items-center py-16 border-t border-white/10">
+        <div>
+          <small>How it works</small>
+          <h2>From first check to recovery</h2>
+          <ol className="grid gap-5 my-6">
+            <li>
+              <h3>Add your endpoint</h3>
+              <p>Choose a public URL, the HTTP status you expect and how often to check it.</p>
+            </li>
+            <li>
+              <h3>Investigate a failure</h3>
+              <p>
+                Three consecutive failures open one incident. Compare its timeline with GitHub
+                releases and record your findings.
+              </p>
+            </li>
+            <li>
+              <h3>Confirm recovery</h3>
+              <p>
+                The next expected response resolves the incident. Review downtime, availability and
+                P95 latency in the dashboard.
+              </p>
+            </li>
+          </ol>
+          <Link className="primary" to="/register">
+            Create a workspace <ArrowRight size={16} />
+          </Link>
+        </div>
+        <figure className="min-w-0">
+          <a
+            href={preview}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open full dashboard screenshot"
+          >
+            <img
+              src={preview}
+              loading="lazy"
+              width="1440"
+              height="1060"
+              className="rounded-xl border border-white/10"
+              alt="Example dashboard showing latency, availability and a resolved status mismatch"
+            />
+          </a>
+          <figcaption className="mt-3 text-sm text-neutral-400">
+            Demo workspace · One monitor deliberately expected HTTP 204 from a page returning 200.
+          </figcaption>
+        </figure>
+      </section>
+      <footer className="flex items-center justify-between flex-wrap gap-4 border-t border-white/10 py-8 text-neutral-400">
+        <span>DeployGuard · React, Node.js, MongoDB and Socket.IO</span>
+        <div className="tools">
+          <a href={repository + '/blob/main/docs/API.md'}>API guide</a>
+          <a href={repository + '#github-integration'}>GitHub setup</a>
+        </div>
       </footer>
     </main>
   )

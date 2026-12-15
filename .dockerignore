@@ -13,6 +13,7 @@ demo-service/**
 !client/nginx.conf
 !client/src/
 !client/src/**
+!docs/screenshots/overview.png
 !server/package.json
 !server/src/
 !server/src/**

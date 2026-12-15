@@ -6,6 +6,7 @@ COPY server/package.json ./server/
 COPY demo-service/package.json ./demo-service/
 RUN npm ci --workspace client --include=dev --no-fund --no-audit
 COPY client ./client
+COPY docs/screenshots/overview.png ./docs/screenshots/overview.png
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
