@@ -140,12 +140,19 @@ function startMailer(secret) {
     } catch (error) {
       logger.error({ type: error.name }, 'Email worker failed')
     }
-    if (!stopped) timer = setTimeout(work, more ? 250 : 5000)
+    if (!stopped)
+      timer = setTimeout(
+        () => {
+          active = work()
+        },
+        more ? 250 : 5000,
+      )
   }
-  work()
+  let active = work()
   return () => {
     stopped = true
     clearTimeout(timer)
+    return active
   }
 }
 module.exports = { startMailer, deliverOne, encrypt, serverKey, destinations, submit }

@@ -38,6 +38,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to at least 32 random bytes}
       CLIENT_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
       RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      WEB3FORMS_EMAIL: ${WEB3FORMS_EMAIL:-}
+      WEB3FORMS_ACCESS_KEY: ${WEB3FORMS_ACCESS_KEY:-}
       CORRELATION_MINUTES: ${CORRELATION_MINUTES:-15}
       NODE_ENV: ${APP_ENV:-development}
     networks: [database, app]

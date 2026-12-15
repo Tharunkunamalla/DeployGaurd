@@ -34,6 +34,7 @@ module.exports = function createApp({
   })
   api.use(express.json({ limit: '32kb' }))
   auth(api, secret, process.env.NODE_ENV === 'production')
+  require('./email')(api, secret)
   projects(api)
   require('./github').routes(api, secret)
   require('./monitors')(api, engine, validateTarget)
