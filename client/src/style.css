@@ -182,6 +182,94 @@ button:hover {
 .workspace button:hover {
   background: #303033;
 }
+.workspace select,
+.workspace label select {
+  color-scheme: dark;
+  cursor: pointer;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #ffffff0d, transparent), #19191cdb;
+  box-shadow: inset 0 1px #ffffff09;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.workspace select:hover {
+  border-color: #ffffff45;
+}
+.workspace select:focus-visible,
+.workspace select:open {
+  outline: none;
+  border-color: #ff8547;
+  box-shadow: 0 0 0 3px #ff742e20;
+}
+.workspace option {
+  background: #19191c;
+  color: #eee;
+}
+@supports (appearance: base-select) {
+  .workspace select,
+  .workspace select::picker(select) {
+    appearance: base-select;
+  }
+  .workspace select,
+  .workspace label select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+  }
+  .workspace select::picker-icon {
+    color: #c3c3cb;
+    transition: rotate 0.2s;
+  }
+  .workspace select:open::picker-icon {
+    rotate: 180deg;
+    color: #ff8949;
+  }
+  .workspace select::picker(select) {
+    margin-block: 6px;
+    min-width: anchor-size(width);
+    max-width: min(400px, 92vw);
+    max-height: min(340px, 48vh);
+    padding: 5px;
+    border: 1px solid #ffffff24;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #ffffff0d, transparent), #141416e0;
+    backdrop-filter: blur(22px) saturate(135%);
+    box-shadow:
+      inset 0 1px #ffffff0f,
+      0 14px 35px #0007;
+    scrollbar-color: #55555b transparent;
+  }
+  .workspace select option {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    min-height: 38px;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 14px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .workspace select option::checkmark {
+    order: 1;
+    color: #ff985d;
+  }
+  .workspace select option:checked {
+    color: #ffac7f;
+    background: #ff752320;
+  }
+  .workspace select option:is(:hover, :focus-visible) {
+    background: #ffffff14;
+    outline: 1px solid #ffffff29;
+    outline-offset: -1px;
+  }
+}
 .workspace button:disabled {
   opacity: 0.55;
   cursor: wait;
