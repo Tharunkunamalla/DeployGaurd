@@ -523,6 +523,78 @@ aside nav a.active {
 .auth form {
   padding: 32px;
 }
+.startup {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px 0;
+}
+.startup .panel {
+  width: min(100%, 440px);
+  text-align: center;
+  padding: 44px clamp(20px, 5vw, 40px) 28px;
+  background: radial-gradient(ellipse at 50% 0%, #352015, transparent 60%), #121212;
+}
+.startup h1 {
+  font-size: clamp(1.5rem, 5vw, 1.9rem);
+  letter-spacing: -0.045em;
+  margin: 12px 0;
+}
+.startup a {
+  margin-top: 24px;
+  color: #b4b4b4;
+}
+.startup a:hover {
+  color: #ff945c;
+}
+.startup button {
+  justify-content: center;
+}
+.beacon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 10px auto 36px;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  color: #ff853e;
+  background: #301c11;
+  border: 1px solid #8a4622;
+}
+.beacon.running::before,
+.beacon.running::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid #ff853e;
+  animation: wake 2.4s ease-out infinite;
+}
+.beacon.running::after {
+  animation-delay: -1.2s;
+}
+@keyframes wake {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+.wake-time {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  color: #ff995e;
+  font:
+    13px ui-monospace,
+    monospace;
+}
 .skeleton {
   height: 130px;
   background: linear-gradient(100deg, #161618, #252529, #161618);
@@ -536,7 +608,9 @@ aside nav a.active {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
+  .skeleton,
+  .beacon.running::before,
+  .beacon.running::after {
     animation: none;
   }
 }

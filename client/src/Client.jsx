@@ -115,6 +115,7 @@ function Workspace() {
       }),
     })
     let timer,
+      reconnect,
       stale = false
     const changed = () => {
       if (!timer)
@@ -124,6 +125,7 @@ function Workspace() {
         }, 3200)
     }
     socket.on('connect', () => {
+      clearTimeout(reconnect)
       stale = false
       setOnline(true)
       refresh()
@@ -138,6 +140,10 @@ function Workspace() {
     })
     socket.on('connect_error', (e) => {
       if (e.message === 'Unauthorized' && !liveOrigin) setUser(null)
+      else if (!socket.active && liveOrigin) {
+        clearTimeout(reconnect)
+        reconnect = setTimeout(() => socket.connect(), 10000)
+      }
     })
     socket.on('change', (event) => {
       changed()
@@ -148,6 +154,7 @@ function Workspace() {
     }, 30000)
     return () => {
       clearTimeout(timer)
+      clearTimeout(reconnect)
       clearInterval(sync)
       socket.disconnect()
     }
@@ -302,6 +309,91 @@ function Workspace() {
   )
 }
 
+export function Startup({ onReady }) {
+  const [attempt, retry] = useState(0)
+  const [state, setState] = useState('checking')
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    const start = Date.now()
+    let next
+    const elapsed = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000)
+    const reveal = setTimeout(() => setState('waiting'), 700)
+    const deadline = setTimeout(() => stop('timeout'), 90000)
+    function stop(reason) {
+      controller.abort()
+      clearInterval(elapsed)
+      clearTimeout(next)
+      clearTimeout(reveal)
+      clearTimeout(deadline)
+      if (reason) setState(reason)
+    }
+    async function check() {
+      // Only repeat the session read. A 401 also means the API is awake.
+      try {
+        const { data } = await api.get('/auth/me', { signal: controller.signal, timeout: 12000 })
+        if (controller.signal.aborted) return
+        if (data?.data?._id) return onReady(data.data)
+      } catch (e) {
+        if (controller.signal.aborted) return
+        const status = e.response?.status
+        if (status === 401) return onReady(null)
+        if (status === 429) return stop('limited')
+        if (status && status < 500 && status !== 408) return stop('timeout')
+      }
+      next = setTimeout(check, 4000)
+    }
+    check()
+    return () => stop()
+  }, [attempt, onReady])
+  if (state === 'checking') return <div aria-label="Checking session" role="status" />
+  const waiting = state === 'waiting'
+  const limited = state === 'limited'
+  return (
+    <main className="startup">
+      <section className="panel">
+        <div className={'beacon' + (waiting ? ' running' : '')} aria-hidden="true">
+          <ShieldCheck size={40} strokeWidth={1.6} />
+        </div>
+        <div role="status">
+          <small>DeployGuard</small>
+          <h1>
+            {waiting
+              ? 'Waking up the server'
+              : limited
+                ? 'Too many requests'
+                : 'Server unavailable'}
+          </h1>
+          <p>
+            {waiting
+              ? 'The server sleeps when idle. This can take a minute. Your page will open automatically.'
+              : limited
+                ? 'Please wait a minute before trying again.'
+                : 'We couldn’t reach the server. Check your connection and try again.'}
+          </p>
+        </div>
+        {waiting ? (
+          <div className="wake-time">
+            <Activity size={16} />
+            Connecting · {seconds}s
+          </div>
+        ) : (
+          <button
+            onClick={() => {
+              setSeconds(0)
+              setState('checking')
+              retry((n) => n + 1)
+            }}
+          >
+            Try again
+          </button>
+        )}
+        <Link to="/">Back to home</Link>
+      </section>
+    </main>
+  )
+}
+
 export default function Client() {
   const [user, setUser] = useState()
   const [revision, bump] = useState(0)
@@ -317,16 +409,9 @@ export default function Client() {
         return Promise.reject(e)
       },
     )
-    api
-      .get('/auth/me')
-      .then((r) => setUser(r.data.data))
-      .catch((e) => {
-        if (e.response?.status !== 401) toast.error(explain(e))
-        setUser(null)
-      })
     return () => api.interceptors.response.eject(id)
   }, [])
-  if (user === undefined) return <div className="skeleton" />
+  if (user === undefined) return <Startup onReady={setUser} />
   return (
     <Session.Provider value={{ user, setUser, revision, refresh }}>
       <Routes>

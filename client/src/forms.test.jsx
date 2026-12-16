@@ -1,7 +1,8 @@
 import React from 'react'
 import { afterEach, test, expect, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { Startup } from './Client'
 import { MemoryRouter } from 'react-router-dom'
 import { Session, api, Load, List, MonitorRow } from './ui'
 import { Auth, Editor } from './forms'
@@ -9,8 +10,37 @@ import { Checks, StatusBreakdown, Range, useTimeRange } from './dashboard'
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   localStorage.clear()
   vi.restoreAllMocks()
+})
+test('a sleeping server retries the session without signing the user out', async () => {
+  vi.useFakeTimers()
+  const ready = vi.fn()
+  const get = vi
+    .spyOn(api, 'get')
+    .mockRejectedValueOnce({ response: { status: 503 } })
+    .mockResolvedValueOnce({ data: { data: { _id: 'owner' } } })
+  show(<Startup onReady={ready} />)
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  expect(screen.getByText('Waking up the server')).toBeVisible()
+  expect(ready).not.toHaveBeenCalled()
+  await act(() => vi.advanceTimersByTimeAsync(3000))
+  expect(ready).toHaveBeenCalledWith({ _id: 'owner' })
+  expect(get).toHaveBeenCalledTimes(2)
+})
+test('startup times out and allows a visitor to retry without a session', async () => {
+  vi.useFakeTimers()
+  const ready = vi.fn()
+  const get = vi.spyOn(api, 'get').mockRejectedValue(new Error('offline'))
+  show(<Startup onReady={ready} />)
+  await act(() => vi.advanceTimersByTimeAsync(91000))
+  expect(screen.getByText('Server unavailable')).toBeVisible()
+  get.mockRejectedValueOnce({ response: { status: 401 } })
+  await act(async () => {
+    fireEvent.click(screen.getByText('Try again'))
+  })
+  expect(ready).toHaveBeenCalledWith(null)
 })
 function RangeFixture({ id }) {
   const preference = useTimeRange(id)

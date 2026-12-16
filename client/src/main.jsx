@@ -84,6 +84,11 @@ function Walkthrough() {
 }
 
 function App() {
+  React.useEffect(() => {
+    if (demo) return
+    // Start a sleeping API while the visitor explores the landing page.
+    fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(60000) }).catch(() => {})
+  }, [])
   return (
     <main>
       <header className="flex justify-between items-center py-6 border-b border-white/10">
