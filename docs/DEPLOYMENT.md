@@ -2,7 +2,7 @@
 
 ## Vercel and Render
 
-The [public Vercel demo](https://deployguard-eight.vercel.app/) runs the client in demo mode. Use `npm run build -w client -- --mode demo` to reproduce it. For a full deployment, use the normal client build after the API is healthy.
+The [public app](https://deployguard-eight.vercel.app/) uses the full client build and the [Render API](https://deployguard-api-4xz4.onrender.com/api/health). Use `npm run build -w client -- --mode demo` only for a standalone walkthrough without a backend.
 
 1. Create a MongoDB Atlas replica set and a dedicated database user scoped to the DeployGuard database. Allow access from the Render service's outbound addresses. Keep the connection string in Render's secret settings.
 2. Use [the Render blueprint](../render.yaml) from the repository root. Supply MONGODB_URI and set CLIENT_ORIGIN to the exact production Vercel origin. Preserve the generated JWT_SECRET across releases. The free service can sleep during inactivity, interrupting monitoring. Use an always-on instance for continuous checks.

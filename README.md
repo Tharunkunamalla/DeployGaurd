@@ -2,9 +2,9 @@
 
 Deploy confidently. Monitor continuously. Resolve faster.
 
-[Try the interactive demo](https://deployguard-eight.vercel.app/) · [Run the full application](#docker-quick-start)
+[Open DeployGuard](https://deployguard-eight.vercel.app/) · [Create an account](https://deployguard-eight.vercel.app/register) · [API health](https://deployguard-api-4xz4.onrender.com/api/health) · [Run locally](#docker-quick-start)
 
-The public demo simulates five HTTP checks and includes a dashboard screenshot. Accounts, background checks and live updates require the API and MongoDB.
+The hosted app uses Vercel, Render and MongoDB Atlas. The landing page simulates five checks. Sign in to create projects and run real checks. The free API service can sleep during inactivity, which pauses monitoring and can delay the first request. Email delivery requires SMTP configuration.
 
 [![Verify DeployGuard](https://github.com/Tharunkunamalla/DeployGaurd/actions/workflows/ci.yml/badge.svg)](https://github.com/Tharunkunamalla/DeployGaurd/actions/workflows/ci.yml)
 
@@ -134,7 +134,7 @@ Users own projects. Projects group monitors and deployment events. Each monitor 
 
 ## Verification and development notes
 
-GitHub Actions verifies the application and container stack on pushes to main and pull requests. The workflow builds and tests disposable images on its runner. Public hosting and a live GitHub webhook require a separate deployment.
+GitHub Actions verifies the application and container stack on pushes to main and pull requests. The workflow builds and tests disposable images on its runner. To receive live GitHub events, configure a signed webhook for each project.
 
 ## AI development experience
 
